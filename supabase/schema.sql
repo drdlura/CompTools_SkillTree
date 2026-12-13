@@ -133,12 +133,40 @@ drop trigger if exists profile_guard on public.profiles;
 create trigger profile_guard before update on public.profiles
   for each row execute function public.profile_guard();
 
+-- ---------- Who may create an account ----------
+-- Emails the instructor has added (the admin page adds them automatically when it creates accounts).
+create table if not exists public.allowed_emails (
+  email text primary key,
+  added_at timestamptz not null default now()
+);
+
+-- "Before User Created" auth hook. Turn it on in Supabase: Authentication > Auth Hooks >
+-- Add hook > Before User Created > Postgres > schema public > hook_before_user_created.
+-- A new account is allowed only if (a) no instructor exists yet (your own first account),
+-- (b) the email is on allowed_emails, or (c) the sign-up form sent the correct class code.
+create or replace function public.hook_before_user_created(event jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare em text := lower(trim(event->'user'->>'email'));
+        code text := event->'user'->'user_metadata'->>'join_code';
+begin
+  if not exists (select 1 from public.profiles where role = 'instructor') then return '{}'::jsonb; end if;
+  if exists (select 1 from public.allowed_emails where lower(email) = em) then return '{}'::jsonb; end if;
+  if code is not null and exists (select 1 from public.settings where id = 1 and join_code = code and join_code <> 'CHANGE-ME') then
+    return '{}'::jsonb;
+  end if;
+  return jsonb_build_object('error', jsonb_build_object('http_code', 403,
+    'message', 'Sign-up is only open to students in this class. Check the class code, or ask your instructor to add your email.'));
+end; $$;
+revoke all on function public.hook_before_user_created(jsonb) from public, anon, authenticated;
+grant execute on function public.hook_before_user_created(jsonb) to supabase_auth_admin;
+
 -- ---------- Row-level security ----------
 alter table public.profiles enable row level security;
 alter table public.progress enable row level security;
 alter table public.attempts enable row level security;
 alter table public.settings enable row level security;
 alter table public.check_answers enable row level security;
+alter table public.allowed_emails enable row level security;
 
 drop policy if exists profiles_read on public.profiles;
 create policy profiles_read on public.profiles for select using (id = auth.uid() or public.is_instructor());
@@ -170,8 +198,11 @@ create policy settings_read on public.settings for select using (public.is_instr
 drop policy if exists settings_update on public.settings;
 create policy settings_update on public.settings for update using (public.is_instructor());
 
+drop policy if exists allowed_emails_instructor on public.allowed_emails;
+create policy allowed_emails_instructor on public.allowed_emails for all using (public.is_instructor()) with check (public.is_instructor());
+
 -- ---------- Access for signed-in users (row-level security above still limits each row) ----------
-grant select, insert, update, delete on public.profiles, public.progress, public.attempts, public.settings, public.check_answers to authenticated;
+grant select, insert, update, delete on public.profiles, public.progress, public.attempts, public.settings, public.check_answers, public.allowed_emails to authenticated;
 grant execute on function public.join_course(text) to authenticated;
 grant execute on function public.is_instructor() to authenticated;
 

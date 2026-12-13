@@ -15,7 +15,8 @@ window.Backend = (function () {
       async session() { const { data } = await sb.auth.getSession(); return data.session; },
       async signIn(email, password) { must(await sb.auth.signInWithPassword({ email, password })); },
       async signUp(email, password, fullName, joinCode) {
-        const res = must(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName } } }));
+        // join_code lets the sign-up hook (supabase/schema.sql) admit only students with the class code.
+        const res = must(await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, join_code: joinCode } } }));
         if (!res.session) throw new Error("Account created. Check your email to confirm it, then sign in and enter the class code.");
         const ok = must(await sb.rpc("join_course", { code: joinCode }));
         if (!ok) throw new Error("Account created, but the class code was not recognized. Sign in and try the code again.");
@@ -57,6 +58,8 @@ window.Backend = (function () {
       // Creates accounts with a temporary password using a second client so the instructor stays signed in.
       // Requires "Confirm email" to be OFF in Supabase > Authentication > Providers > Email.
       async createStudent({ email, full_name, password, canvas_login, section }) {
+        // Put the email on the allowed list first so the sign-up hook lets this account through.
+        must(await sb.from("allowed_emails").upsert({ email: email.trim().toLowerCase() }));
         const tmp = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "tmp-create" } });
         const res = must(await tmp.auth.signUp({ email, password, options: { data: { full_name } } }));
         const id = res.user && res.user.id;

@@ -29,6 +29,7 @@ You then embed the site in a Canvas page. Until you finish setup, the site runs 
 3. Go to **Authentication → Sign In / Providers → Email**:
    - If **you** will create student accounts from the admin page, turn **Confirm email off**. Otherwise new accounts can't sign in until they click an email link.
    - If students will sign up themselves, you can leave it on.
+   **Keep "Allow new users to sign up" turned on.** Turning it off would also block the accounts you create from the admin page. Step 3b below limits sign-ups to your class instead.
 4. Go to **Authentication → URL Configuration** and set **Site URL** to your site's address from Step 2 (for example `https://yourname.github.io/CompTools_SkillTree/`). Password-reset emails link there.
 5. Go to **Project Settings → API** (or **Data API**). Copy the **Project URL** and the **anon public** key.
 6. Open `js/config.js` and paste them in:
@@ -66,6 +67,17 @@ GitHub Pages sites can be up to 1 GB with a soft bandwidth limit of 100 GB per m
 
 3. Open `admin.html` on your site and sign in. You should see the instructor dashboard.
 4. On **Roster and accounts**, set a **class code** (for example `EGN1041-SP27`) and click **Save code**.
+
+## Step 3b: Allow sign-ups only from your class (2 minutes)
+
+`schema.sql` includes a sign-up check, `hook_before_user_created`. Turn it on in Supabase under **Authentication → Auth Hooks → Add hook → Before User Created**. Choose **Postgres**, schema **public**, function **hook_before_user_created**, and click **Create hook**. It's available on the Free plan ([docs](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)).
+
+After that, a new account is accepted only if one of these is true:
+- No instructor exists yet. This lets you create your own first account.
+- You added the email from the admin page. **Create accounts** does this automatically.
+- The student typed the correct class code on the **Create account** form. The default code, `CHANGE-ME`, never works, so set a real code first.
+
+Anyone else gets "Sign-up is only open to students in this class." Accounts you add by hand in the Supabase dashboard (**Authentication → Users → Add user**) are checked too, so add those emails to the **allowed_emails** table first, or use the admin page instead.
 
 ## Step 4: Add students (choose one)
 
