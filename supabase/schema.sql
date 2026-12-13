@@ -1,0 +1,180 @@
+-- EGN 1041C Skill Tree: database schema for Supabase (PostgreSQL).
+-- Run once in Supabase > SQL Editor > New query > paste > Run.
+
+-- ---------- Tables ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  full_name text,
+  role text not null default 'student' check (role in ('student','instructor')),
+  canvas_login text,            -- SIS Login ID or email as it appears in the Canvas gradebook export
+  section text,
+  enrolled boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.progress (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  skill_id text not null,
+  level int not null default 0 check (level between 0 and 3),
+  note text,
+  updated_by uuid references public.profiles(id),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, skill_id)
+);
+
+create table if not exists public.attempts (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  skill_id text not null,
+  score numeric not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.settings (
+  id int primary key default 1 check (id = 1),
+  join_code text not null default 'CHANGE-ME',
+  points jsonb not null default '{"1":1,"2":2,"3":3}',
+  through_week int not null default 15
+);
+insert into public.settings (id) values (1) on conflict do nothing;
+
+-- Answer key for the Level 1 checks. Students can never read this table; the submit_check
+-- function below grades their answers on the server. Fill it with check-answers.sql
+-- (kept private, NOT in the GitHub repository). q_index and answer count from 0.
+create table if not exists public.check_answers (
+  skill_id text not null,
+  q_index int not null,
+  answer int not null,
+  primary key (skill_id, q_index)
+);
+
+-- ---------- Helpers ----------
+create or replace function public.is_instructor() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'instructor');
+$$;
+
+-- Create a profile automatically when someone signs up.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email, full_name, canvas_login)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', ''), new.email)
+  on conflict (id) do nothing;
+  return new;
+end; $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Students join the course with the class code (checked on the server, never exposed to students).
+create or replace function public.join_course(code text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare ok boolean;
+begin
+  select (join_code = code) into ok from public.settings where id = 1;
+  if ok then update public.profiles set enrolled = true where id = auth.uid(); end if;
+  return coalesce(ok, false);
+end; $$;
+
+-- Grades a Level 1 check on the server. Returns which answers were right and awards Level 1
+-- when all are correct. This is the only way a student's progress can change.
+create or replace function public.submit_check(p_skill text, p_answers int[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); total int; right_n int := 0; res boolean[] := '{}'; r record; ok boolean;
+begin
+  if uid is null then raise exception 'Please sign in first.'; end if;
+  select count(*) into total from public.check_answers where skill_id = p_skill;
+  if total = 0 then raise exception 'This check has no answer key yet. Please tell your instructor.'; end if;
+  for r in select q_index, answer from public.check_answers where skill_id = p_skill order by q_index loop
+    ok := coalesce(p_answers[r.q_index + 1] = r.answer, false);
+    res := res || ok;
+    if ok then right_n := right_n + 1; end if;
+  end loop;
+  insert into public.attempts (user_id, skill_id, score) values (uid, p_skill, right_n::numeric / total);
+  if right_n = total and not exists (
+    select 1 from public.progress where user_id = uid and skill_id = p_skill and level >= 1) then
+    insert into public.progress (user_id, skill_id, level) values (uid, p_skill, 1)
+      on conflict (user_id, skill_id) do update set level = 1;
+  end if;
+  return jsonb_build_object('correct', to_jsonb(res), 'right', right_n, 'total', total, 'passed', right_n = total);
+end; $$;
+revoke all on function public.submit_check(text, int[]) from public, anon;
+grant execute on function public.submit_check(text, int[]) to authenticated;
+
+-- Students may only award themselves Level 1 (by passing the in-app check), never higher,
+-- and may not lower a level the instructor set.
+create or replace function public.student_progress_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- auth.uid() is empty when you run SQL yourself in the Supabase dashboard: allow that.
+  if auth.uid() is null or public.is_instructor() then return new; end if;
+  if new.user_id <> auth.uid() then raise exception 'not allowed'; end if;
+  if new.level > 1 then raise exception 'students can only earn Level 1 in the app'; end if;
+  if tg_op = 'UPDATE' and old.level > new.level then return old; end if;
+  new.updated_by := auth.uid();
+  new.updated_at := now();
+  return new;
+end; $$;
+drop trigger if exists progress_guard on public.progress;
+create trigger progress_guard before insert or update on public.progress
+  for each row execute function public.student_progress_guard();
+
+-- Students can edit their own name but not their role or enrollment.
+create or replace function public.profile_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or public.is_instructor() then return new; end if;
+  new.role := old.role; new.enrolled := old.enrolled; new.email := old.email;
+  return new;
+end; $$;
+drop trigger if exists profile_guard on public.profiles;
+create trigger profile_guard before update on public.profiles
+  for each row execute function public.profile_guard();
+
+-- ---------- Row-level security ----------
+alter table public.profiles enable row level security;
+alter table public.progress enable row level security;
+alter table public.attempts enable row level security;
+alter table public.settings enable row level security;
+alter table public.check_answers enable row level security;
+
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select using (id = auth.uid() or public.is_instructor());
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_update on public.profiles for update using (id = auth.uid() or public.is_instructor());
+
+drop policy if exists progress_read on public.progress;
+create policy progress_read on public.progress for select using (user_id = auth.uid() or public.is_instructor());
+drop policy if exists progress_write on public.progress;
+-- Students change progress only through submit_check (above); direct writes are instructor-only.
+create policy progress_write on public.progress for insert with check (public.is_instructor());
+drop policy if exists progress_update on public.progress;
+create policy progress_update on public.progress for update using (public.is_instructor());
+drop policy if exists progress_delete on public.progress;
+create policy progress_delete on public.progress for delete using (public.is_instructor());
+
+drop policy if exists attempts_read on public.attempts;
+create policy attempts_read on public.attempts for select using (user_id = auth.uid() or public.is_instructor());
+-- Attempts are recorded only by submit_check.
+drop policy if exists attempts_write on public.attempts;
+
+-- Answer key: instructor-only.
+drop policy if exists check_answers_instructor on public.check_answers;
+create policy check_answers_instructor on public.check_answers for all using (public.is_instructor()) with check (public.is_instructor());
+
+-- Settings (join code, grading points) are instructor-only.
+drop policy if exists settings_read on public.settings;
+create policy settings_read on public.settings for select using (public.is_instructor());
+drop policy if exists settings_update on public.settings;
+create policy settings_update on public.settings for update using (public.is_instructor());
+
+-- ---------- Access for signed-in users (row-level security above still limits each row) ----------
+grant select, insert, update, delete on public.profiles, public.progress, public.attempts, public.settings, public.check_answers to authenticated;
+grant execute on function public.join_course(text) to authenticated;
+grant execute on function public.is_instructor() to authenticated;
+
+-- ---------- After you create your own account ----------
+-- Make yourself the instructor (replace the email), then run this line:
+-- update public.profiles set role = 'instructor', enrolled = true where email = 'you@university.edu';

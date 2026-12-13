@@ -1,0 +1,124 @@
+# EGN 1041C Skill Tree: hosting and setup guide
+
+The site is a set of static files (HTML, CSS, JavaScript) plus a small database for accounts and progress. You need two free services:
+
+1. **A web host** for the files, such as GitHub Pages.
+2. **Supabase** for student logins and the progress database.
+
+You then embed the site in a Canvas page. Until you finish setup, the site runs in **demo mode**: open `index.html` in a browser and sign in as `student@demo` or `instructor@demo` (password `demo`). Demo data stays in that one browser.
+
+---
+
+## Which hosting option to pick
+
+| Option | Cost | Effort | Works inside Canvas | Notes |
+| --- | --- | --- | --- | --- |
+| **GitHub Pages + Supabase (recommended)** | Free | About 1 hour once | Yes (HTTPS) | Free GitHub accounts publish Pages only from public repositories. The code is public, but student data lives in Supabase, not in the repository. |
+| University web hosting or IT-managed server + Supabase | Usually free | Depends on IT | Yes | Ask IT first. This is the best route if your school requires approval for tools that store student records. |
+| Home PC | Free | High | Only with HTTPS and a domain | Canvas embeds only HTTPS sites. You would need port forwarding or a tunnel, a certificate and a machine that's always on. Not recommended for student records. |
+
+**Student privacy (FERPA).** Progress records tied to student names are education records. Check with your department or IT whether a third-party service like Supabase needs approval. To reduce what is stored, the site keeps only name, email, Canvas login, section, skill levels and check-quiz scores.
+
+---
+
+## Step 1: Create the database (Supabase, about 20 minutes)
+
+1. Create a free account at [supabase.com](https://supabase.com) and click **New project**. Pick a region near you and save the database password somewhere safe.
+2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**. This creates the tables, the security rules and the class-code check.
+   Then open a second new query, paste the whole of **`check-answers.sql`** and click **Run**. That file is the answer key for the Level 1 checks. It is kept **out of the GitHub repository** on purpose (it's in the private project files), so students can't read the answers from the website. The site sends each student's choices to Supabase, which grades them and awards Level 1.
+3. Go to **Authentication → Sign In / Providers → Email**:
+   - If **you** will create student accounts from the admin page, turn **Confirm email off**. Otherwise new accounts can't sign in until they click an email link.
+   - If students will sign up themselves, you can leave it on.
+4. Go to **Authentication → URL Configuration** and set **Site URL** to your site's address from Step 2 (for example `https://yourname.github.io/CompTools_SkillTree/`). Password-reset emails link there.
+5. Go to **Project Settings → API** (or **Data API**). Copy the **Project URL** and the **anon public** key.
+6. Open `js/config.js` and paste them in:
+
+   ```js
+   SUPABASE_URL: "https://abcd1234.supabase.co",
+   SUPABASE_ANON_KEY: "eyJhbGciOi...",
+   ```
+
+   The anon key is meant to be public. The row-level security rules in `schema.sql` stop students from seeing each other's data or giving themselves levels above Level 1.
+
+**Free-plan limits to know.** As of December 2026, the Supabase Free plan allows 2 active projects, 50,000 monthly active users and a 500 MB database per project ([pricing](https://supabase.com/pricing)). Free projects with low activity over 7 days are **paused**. You get an email warning, and you can resume the project from the dashboard with its data intact within a year ([pausing docs](https://supabase.com/docs/guides/platform/free-project-pausing)). During the semester, student use keeps it active. Over breaks, open the site once a week or resume it before classes start. The Pro plan (from $25/month) never pauses.
+
+## Step 2: Publish the site (GitHub Pages, about 15 minutes)
+
+1. Create a free account at [github.com](https://github.com) and create a **new public repository**, for example `CompTools_SkillTree`.
+2. Click **Add file → Upload files**, then drag in everything from this folder (`index.html`, `admin.html`, `css/`, `js/`, `supabase/`, this guide). Click **Commit changes**.
+3. Go to **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and click **Save**.
+4. After a minute or two the page shows your address, such as `https://yourname.github.io/CompTools_SkillTree/`. Open it to check.
+
+GitHub Pages sites can be up to 1 GB with a soft bandwidth limit of 100 GB per month, which is far more than a class needs ([limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
+
+**To update content later**, edit `js/skills.js` on GitHub (click the file, then the pencil icon) and commit. The site updates in a minute or two.
+
+**Changing a Level 1 check question.** The questions and options are in `js/skills.js`, but the correct answers are only in Supabase. If you add a question or change which option is correct, also update the answer in Supabase **Table Editor → check_answers** (one row per question: skill ID, question number starting at 0, correct option number starting at 0). A skill with no rows there shows students "This check has no answer key yet." 
+
+## Step 3: Make yourself the instructor (5 minutes)
+
+1. Open your site, choose **Create account**, and sign up with your own email. Use any class code for now. It will say the code wasn't recognized, which is fine.
+2. In Supabase **SQL Editor**, run this with your email:
+
+   ```sql
+   update public.profiles set role = 'instructor', enrolled = true where email = 'you@school.edu';
+   ```
+
+3. Open `admin.html` on your site and sign in. You should see the instructor dashboard.
+4. On **Roster and accounts**, set a **class code** (for example `EGN1041-SP27`) and click **Save code**.
+
+## Step 4: Add students (choose one)
+
+- **You create the accounts:** On **Roster and accounts**, paste one line per student, `Full name, email` (optionally `, Canvas login, section`), and click **Create accounts**. A CSV of temporary passwords downloads. Share each password privately. Students can change it with **Forgot password**. Accounts are created about one per second to stay under Supabase's sign-up rate limits.
+- **Students create their own:** Give them the site link and the class code. They choose **Create account** and enter the code.
+
+For grade matching, set each student's **Canvas login** on the roster to their **SIS Login ID** exactly as it appears in your Canvas gradebook export. Email also works if that's what your export shows.
+
+## Step 5: Embed it in Canvas (5 minutes)
+
+Canvas embeds only HTTPS pages, which GitHub Pages provides ([how to embed an iframe in Canvas](https://helpdesk.fau.edu/TDClient/2061/Portal/KB/Article/158348/Embed-an-Iframe-in-Canvas)).
+
+1. In your course, create a **Page** (for example "Skill Tree") and click **Edit**.
+2. Switch to the **HTML Editor** (the `</>` button) and paste:
+
+   ```html
+   <p><a href="https://yourname.github.io/CompTools_SkillTree/" target="_blank" rel="noopener">Open the skill tree in a new tab</a></p>
+   <iframe src="https://yourname.github.io/CompTools_SkillTree/" width="100%" height="900" style="border:0;" title="EGN 1041C Skill Tree"></iframe>
+   ```
+
+3. Save, then add the page to your **Modules** and, if you like, to the course navigation.
+
+**Link to one skill** from any module page by adding `#` and the skill ID, for example `.../CompTools_SkillTree/#E11` opens the Lookups skill.
+
+**If a student's login won't stay signed in inside Canvas**, their browser is blocking storage for embedded sites (common in Safari or with strict privacy settings). The **Open in new tab** link always works, and the site also shows that button when it is embedded.
+
+## Step 6: Grades into Canvas
+
+On the admin page, **Grades and Canvas**:
+
+1. Set the grading rule: points per level (default 1/2/3), which weeks count so far, and what the Canvas assignment is worth.
+2. In Canvas, **Grades → Export → Export Entire Gradebook**. Load that CSV on the admin page.
+3. Click **Download Canvas import file**, then in Canvas **Grades → Import** that file. The first time, choose **A new assignment** for the Skill Tree column and enter its points. After that, match it to the existing column. Canvas's required columns and import steps are in the [Canvas guide](https://community.canvaslms.com/docs/DOC-12786). Canvas can't create a new assignment from an import when multiple grading periods are on. In that case, create the "Skill Tree" assignment in Canvas first and export again.
+
+**Pulling quiz scores back into the tree.** The same gradebook file can raise students' levels automatically. Students at or above your threshold (default 80%) on a mapped Canvas quiz get Level 2 on that quiz's skills. If you tick the box, mapped homework and in-class items award Level 3. Preview the changes before applying them. Levels are only ever raised.
+
+The quiz-to-skill mapping lives in `js/skills.js` (`canvas:` on each skill). Item names must match your Canvas assignment names, without the `(123456)` ID that Canvas adds.
+
+---
+
+## What's in this folder
+
+| File | What it does |
+| --- | --- |
+| `index.html` | Student skill tree |
+| `admin.html` | Instructor dashboard |
+| `js/skills.js` | **All course content**: skills, prerequisites, bridges, Canvas mapping, Level 1 check questions, placeholders |
+| `js/sources.js` | Bibliography. Every resource link points to an entry here |
+| `js/config.js` | Supabase URL and key, course name |
+| `js/tree.js`, `js/ui.js`, `js/app.js`, `js/admin.js`, `js/backend.js` | Site code |
+| `css/style.css` | Look and feel |
+| `supabase/schema.sql` | Database tables and security rules |
+
+**Adding a lesson video:** in `js/skills.js`, add `video: "https://www.youtube.com/embed/VIDEO_ID",` to a skill. Use the *embed* link, not the watch link.
+
+**Later upgrade (optional):** your Canvas administrator can install the site as an LTI 1.3 tool. That would give single sign-on with Canvas accounts and direct grade passback instead of CSV import. It requires IT involvement and server-side code, so it's a good phase-two project once the content is settled.

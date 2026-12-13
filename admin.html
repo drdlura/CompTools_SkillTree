@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instructor · Skill Tree</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin">
+<header class="topbar">
+  <div class="brand"><span class="logo">⟁</span> Instructor dashboard</div>
+  <div class="top-right" id="top-right"></div>
+</header>
+<div id="demo-banner" class="demo-banner" hidden>Demo mode: sign in as <code>instructor@demo</code> / <code>demo</code>. Changes stay in this browser. <button class="link" id="reset-demo">Reset demo data</button></div>
+
+<main id="auth" class="auth" hidden>
+  <div class="card auth-card">
+    <h1>Instructor sign in</h1>
+    <form id="signin-form">
+      <label>Email <input name="email" type="email" required autocomplete="username"></label>
+      <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+    <p class="msg" id="auth-msg"></p>
+  </div>
+</main>
+
+<main id="admin" hidden>
+  <nav class="admin-tabs">
+    <button data-view="overview" class="active">Class overview</button>
+    <button data-view="grid">Skill grid</button>
+    <button data-view="student">Student detail</button>
+    <button data-view="roster">Roster and accounts</button>
+    <button data-view="grades">Grades and Canvas</button>
+    <button data-view="content">Content to-do</button>
+  </nav>
+
+  <section data-view="overview" class="view">
+    <div class="stats" id="stats"></div>
+    <div class="card"><h2>Students</h2><div id="overview-table"></div></div>
+    <div class="card"><h2>Skills students are stuck on</h2><p class="muted">Share of students who have unlocked a skill but not yet reached Level 1.</p><div id="stuck"></div></div>
+  </section>
+
+  <section data-view="grid" class="view" hidden>
+    <div class="card">
+      <h2>Skill grid</h2>
+      <p class="muted">Click a cell to cycle the level (0 → 1 → 2 → 3 → 0). Changes save immediately.</p>
+      <label class="inline">Show branch
+        <select id="grid-branch"><option value="all">All</option><option value="excel">Excel</option><option value="ds">Data Science</option><option value="matlab">MATLAB</option></select>
+      </label>
+      <div class="grid-scroll" id="grid"></div>
+    </div>
+  </section>
+
+  <section data-view="student" class="view" hidden>
+    <div class="card">
+      <label class="inline">Student <select id="student-pick"></select></label>
+      <span id="student-score" class="muted"></span>
+    </div>
+    <div class="app nested">
+      <section class="tree-wrap"><div id="student-tree" class="tree"></div></section>
+      <aside class="panel" id="student-panel"><div class="panel-empty"><h2>Pick a skill</h2><p>Select a skill to see it and set this student's level.</p></div></aside>
+    </div>
+  </section>
+
+  <section data-view="roster" class="view" hidden>
+    <div class="card">
+      <h2>Create student accounts</h2>
+      <p>Paste one student per line as <code>Full name, email</code> (optional: <code>, Canvas login, section</code>). Each gets a temporary password that you can download and share. Students can change it with "Forgot password".</p>
+      <textarea id="bulk" rows="6" placeholder="Avery Diaz, adiaz@school.edu&#10;Jordan Lee, jlee@school.edu, jlee, 01"></textarea>
+      <button class="btn primary" id="bulk-create">Create accounts</button>
+      <span id="bulk-msg" class="muted"></span>
+    </div>
+    <div class="card">
+      <h2>Or let students sign up</h2>
+      <p>Students can create their own account on the skill tree page with this class code:</p>
+      <label class="inline">Class code <input id="join-code"></label> <button class="btn" id="save-code">Save code</button> <span id="code-msg" class="muted"></span>
+    </div>
+    <div class="card"><h2>Roster</h2><p class="muted">The Canvas login is how students are matched to the Canvas gradebook. Use their SIS Login ID (or email) exactly as it appears in your Canvas export.</p><div id="roster"></div></div>
+  </section>
+
+  <section data-view="grades" class="view" hidden>
+    <div class="card">
+      <h2>Grading rule</h2>
+      <div class="form-row">
+        <label>Points for Level 1 <input type="number" id="p1" min="0" step="0.5"></label>
+        <label>Level 2 <input type="number" id="p2" min="0" step="0.5"></label>
+        <label>Level 3 <input type="number" id="p3" min="0" step="0.5"></label>
+        <label>Count skills through week <input type="number" id="wk" min="1" max="15"></label>
+        <label>Canvas assignment worth <input type="number" id="worth" value="100" min="1"></label>
+      </div>
+      <p class="muted" id="rule-text"></p>
+      <button class="btn" id="save-rule">Save rule</button>
+    </div>
+    <div class="card">
+      <h2>Send skill-tree grades to Canvas</h2>
+      <ol>
+        <li>In Canvas, open <strong>Grades → Export → Export Entire Gradebook</strong> and save the CSV.</li>
+        <li>Load that file here. The page matches students by Canvas login (SIS Login ID) or name.</li>
+        <li>Download the import file, then in Canvas use <strong>Grades → Import</strong>. Choose "A new assignment" the first time, or match an existing "Skill Tree" assignment.</li>
+      </ol>
+      <label class="inline">Canvas gradebook CSV <input type="file" id="gb-file" accept=".csv"></label>
+      <label class="inline">Assignment column name <input id="assign-name" value="Skill Tree"></label>
+      <div id="gb-preview"></div>
+      <button class="btn primary" id="export-canvas" disabled>Download Canvas import file</button>
+      <button class="btn" id="export-plain">Download plain score list</button>
+    </div>
+    <div class="card">
+      <h2>Pull quiz scores from Canvas into the tree</h2>
+      <p>Uses the same gradebook file. Students who scored at or above the threshold on a mapped Canvas item get that item's level (Level 2 for quizzes, Level 3 for applied work). Levels are only raised, never lowered.</p>
+      <div class="form-row">
+        <label>Threshold (%) <input type="number" id="thresh" value="80" min="0" max="100"></label>
+        <label class="check"><input type="checkbox" id="allow-l3"> Also award Level 3 from homework and in-class items</label>
+      </div>
+      <button class="btn" id="preview-import" disabled>Preview changes</button>
+      <div id="import-preview"></div>
+    </div>
+  </section>
+
+  <section data-view="content" class="view" hidden>
+    <div class="card">
+      <h2>Content to-do</h2>
+      <p class="muted">Placeholders to fill in together. Skills marked NEW were added beyond the Fall 2026 course. Edit <code>js/skills.js</code> to add videos, practice sets and Canvas links.</p>
+      <div id="todo"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

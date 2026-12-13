@@ -1,0 +1,101 @@
+// Student page.
+(function () {
+  const B = window.Backend, T = window.Tree, U = window.UI;
+  const $ = s => document.querySelector(s);
+  let progress = {}, selected = null, me = null;
+
+  $("#course-name").textContent = (window.APP_CONFIG || {}).COURSE_NAME || "Skill Tree";
+  if (B.mode === "demo") $("#demo-banner").hidden = false;
+
+  // ---------- auth ----------
+  const msg = t => ($("#auth-msg").textContent = t || "");
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
+    $("#signin-form").hidden = b.dataset.tab !== "signin";
+    $("#signup-form").hidden = b.dataset.tab !== "signup";
+    msg("");
+  }));
+  $("#signin-form").addEventListener("submit", async e => {
+    e.preventDefault(); const f = e.target; msg("Signing in…");
+    try { await B.signIn(f.email.value, f.password.value); await start(); } catch (err) { msg(err.message); }
+  });
+  $("#signup-form").addEventListener("submit", async e => {
+    e.preventDefault(); const f = e.target; msg("Creating account…");
+    try { await B.signUp(f.email.value, f.password.value, f.name.value, f.code.value.trim()); await start(); } catch (err) { msg(err.message); }
+  });
+  $("#join-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    try { if (await B.joinCourse(e.target.code.value.trim())) await start(); else msg("That code was not recognized."); } catch (err) { msg(err.message); }
+  });
+  $("#forgot").addEventListener("click", async () => {
+    const email = $("#signin-form").email.value;
+    if (!email) return msg("Type your email above first.");
+    try { await B.resetPassword(email); msg("Check your email for a reset link."); } catch (err) { msg(err.message); }
+  });
+
+  function showAuth(mode) {
+    $("#app").hidden = true; $("#auth").hidden = false; $("#top-right").innerHTML = "";
+    $("#join-form").hidden = mode !== "join";
+    $("#signin-form").hidden = mode === "join";
+    document.querySelector(".tabs").hidden = mode === "join";
+  }
+
+  // ---------- main ----------
+  async function start() {
+    // password-recovery links land here with a session; offer to set a new password
+    if (location.hash.includes("type=recovery")) {
+      const pw = prompt("Choose a new password (8+ characters):");
+      if (pw) { try { await B.updatePassword(pw); } catch (err) { alert(err.message); } }
+      history.replaceState(null, "", location.pathname);
+    }
+    const s = await B.session();
+    if (!s) return showAuth("signin");
+    me = await B.me();
+    if (!me) return showAuth("signin");
+    if (me.role === "student" && !me.enrolled) return showAuth("join");
+    progress = await B.myProgress();
+    $("#auth").hidden = true; $("#app").hidden = false;
+    renderTop(); draw();
+    // deep link: index.html#E4 opens that skill (handy for links from Canvas modules)
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (T.byId[h]) select(h);
+  }
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (me && T.byId[h]) select(h); });
+
+  function renderTop() {
+    const sc = T.score(progress, { through_week: 15 });
+    const counts = [1, 2, 3].map(i => Object.values(progress).filter(v => v >= i).length);
+    const inFrame = window.self !== window.top;
+    $("#top-right").innerHTML = `
+      <div class="xp"><div class="xp-bar"><span style="width:${Math.round(sc.pct * 100)}%"></span></div>
+      <small>${counts[0]} learned · ${counts[1]} practiced · ${counts[2]} mastered of ${window.SKILLS.length}</small></div>
+      <button class="btn ghost" id="refs-btn">References</button>
+      ${inFrame ? `<a class="btn ghost" href="${location.href}" target="_blank" rel="noopener">Open in new tab</a>` : ""}
+      ${me.role === "instructor" ? `<a class="btn ghost" href="admin.html">Instructor</a>` : ""}
+      <span class="who">${U.esc(me.full_name || me.email)}</span>
+      <button class="btn ghost" id="signout">Sign out</button>`;
+    $("#signout").onclick = async () => { await B.signOut(); showAuth("signin"); };
+    $("#refs-btn").onclick = () => { $("#refs-body").innerHTML = U.referencesHtml(); $("#refs").showModal(); };
+  }
+
+  function draw() { T.render($("#tree"), progress, { selected, onSelect: select }); }
+
+  function select(id) {
+    selected = id; draw();
+    const s = T.byId[id], L = progress[id] || 0;
+    const panel = $("#panel");
+    panel.innerHTML = U.skillDetail(s, progress, { instructor: me && me.role === "instructor" });
+    panel.scrollTop = 0;
+    U.checkQuiz(panel.querySelector("#check-slot"), s, L, T.isUnlocked(s, progress) || L > 0, async choices => {
+      const r = await B.submitCheck(id, choices);
+      if (r.passed && !(progress[id] >= 1)) { progress[id] = 1; renderTop(); draw(); panel.querySelector(".lvl-badge").classList.add("on", "l1"); }
+      return r;
+    });
+    if (window.innerWidth < 900) panel.scrollIntoView({ behavior: "smooth" });
+  }
+
+  // Demo shortcut for previews: index.html?as=student signs in to the demo student account.
+  const as = new URLSearchParams(location.search).get("as");
+  const boot = (B.mode === "demo" && as) ? B.signIn(as + "@demo", "demo").catch(() => {}) : Promise.resolve();
+  boot.then(start).catch(err => { showAuth("signin"); msg(err.message); });
+})();

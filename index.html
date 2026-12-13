@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill Tree · EGN 1041C</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">⟁</span> <span id="course-name">Skill Tree</span></div>
+  <div class="top-right" id="top-right"></div>
+</header>
+
+<div id="demo-banner" class="demo-banner" hidden>
+  Demo mode: progress is saved only in this browser. Try <code>student@demo</code> or <code>instructor@demo</code> with password <code>demo</code>.
+  <a href="admin.html">Instructor page →</a>
+</div>
+
+<main id="auth" class="auth" hidden>
+  <div class="card auth-card">
+    <h1>Welcome to the skill tree</h1>
+    <p class="muted">Sign in to track your progress through Excel, Data Science and MATLAB.</p>
+    <div class="tabs"><button data-tab="signin" class="active">Sign in</button><button data-tab="signup">Create account</button></div>
+    <form id="signin-form">
+      <label>Email <input name="email" type="email" required autocomplete="username"></label>
+      <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="btn primary" type="submit">Sign in</button>
+      <button class="link" type="button" id="forgot">Forgot password?</button>
+    </form>
+    <form id="signup-form" hidden>
+      <label>Full name <input name="name" required autocomplete="name"></label>
+      <label>School email <input name="email" type="email" required autocomplete="username"></label>
+      <label>Password <input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+      <label>Class code <input name="code" required placeholder="From your instructor"></label>
+      <button class="btn primary" type="submit">Create account</button>
+    </form>
+    <form id="join-form" hidden>
+      <p>Enter the class code from your instructor to join the course.</p>
+      <label>Class code <input name="code" required></label>
+      <button class="btn primary" type="submit">Join course</button>
+    </form>
+    <p class="msg" id="auth-msg"></p>
+  </div>
+</main>
+
+<main id="app" class="app" hidden>
+  <section class="tree-wrap">
+    <div class="legend">
+      <span><i class="dot locked"></i>Locked</span><span><i class="dot open"></i>Ready</span>
+      <span><i class="dot l1"></i>Learn</span><span><i class="dot l2"></i>Practice</span><span><i class="dot l3"></i>Master</span>
+      <span><i class="dash"></i>Bridge link</span>
+    </div>
+    <div id="tree" class="tree"></div>
+  </section>
+  <aside id="panel" class="panel">
+    <div class="panel-empty">
+      <h2>Pick a skill</h2>
+      <p>Start at the top of any branch. Each skill has a short lesson, cited resources and a 3-question check. Passing the check earns <strong>Level 1</strong> and unlocks the next skills.</p>
+      <p>Your instructor awards <strong>Level 2 (Practice)</strong> from quizzes and <strong>Level 3 (Master)</strong> from engineering problems.</p>
+      <p><strong>Bridge skills</strong> (double ring) sit where Excel and MATLAB meet. Do them in both tools to master them.</p>
+    </div>
+  </aside>
+</main>
+
+<dialog id="refs"><div id="refs-body"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
