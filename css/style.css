@@ -158,3 +158,21 @@ td.cell:hover { outline: 2px solid var(--accent); }
 .setlevel { margin-top: 0; }
 .level-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .setlevel input { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+
+/* Level 1 check: 10 random questions, results with explanations */
+.quiz-intro p { margin: 6px 0; }
+.quiz-note { color: #b42318; }
+.quiz .quiz-progress { font-weight: 500; margin-left: 6px; }
+.quiz label { border-radius: 8px; padding: 4px 6px; cursor: pointer; }
+.quiz label:hover { background: rgba(0, 0, 0, .04); }
+.quiz input:disabled + span { cursor: default; }
+.quiz-q.is-right { border-color: #1b7a32; }
+.quiz-q.is-wrong { border-color: #b42318; }
+.quiz label.is-answer { background: #e7f6ec; font-weight: 600; }
+.quiz label.is-chosen-wrong { background: #fdecea; text-decoration: line-through; }
+.quiz-why { color: var(--ink, #333); font-weight: 400; margin-top: 4px; }
+.quiz-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.quiz-score { flex: 1 1 100%; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+.quiz-score.pass { background: #e7f6ec; color: #1b7a32; }
+.quiz-score.fail { background: #fff4e5; color: #8a4b00; }
+.quiz-score-num { font-size: 1.4em; }
