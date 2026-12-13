@@ -120,36 +120,92 @@ window.UI = (function () {
     }));
   }
 
-  // submit(choices) sends the chosen option numbers to the server and resolves to { correct: [bool], passed }.
-  function checkQuiz(slot, s, level, open, submit) {
+  // Level 1 check. api.start() resolves to { session, questions: [{ q, o: [options] }] } (10 questions drawn at
+  // random on the server, options shuffled, no answers). api.submit(session, choices) resolves to
+  // { results: [{ correct, answer, why }], right, total, passed }. 80% (8 of 10) passes; retakes draw a new set.
+  const PASS = 0.8;
+  function checkQuiz(slot, s, level, open, api) {
     if (!s.check || !s.check.length) { slot.innerHTML = `<div class="placeholder soft">This skill is earned through a project, not a quick check.</div>`; return; }
     if (!open) { slot.innerHTML = `<div class="locked-note">🔒 Reach Level 1 on the skills above to unlock this check.</div>`; return; }
-    slot.innerHTML = `
-      <section class="quiz"><h3>Level 1 check ${level >= 1 ? "<span class='chip ok'>Passed</span>" : ""}</h3>
-      <form>${s.check.map((q, i) => `
-        <fieldset><legend>${i + 1}. ${esc(q.q)}</legend>
-        ${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}" required> ${esc(o)}</label>`).join("")}
-        <div class="fb" data-q="${i}"></div></fieldset>`).join("")}
-        <button type="submit" class="btn primary">Check my answers</button> <span class="quiz-result"></span>
-      </form></section>`;
-    const form = slot.querySelector("form"), btn = form.querySelector("button"), res = form.querySelector(".quiz-result");
-    form.addEventListener("submit", async e => {
-      e.preventDefault();
-      const choices = s.check.map((q, i) => Number((form.querySelector(`input[name=q${i}]:checked`) || {}).value));
-      btn.disabled = true; res.textContent = "Checking…";
-      try {
-        const r = await submit(choices);
-        let right = 0;
-        s.check.forEach((q, i) => {
-          const fb = form.querySelector(`.fb[data-q="${i}"]`);
-          if (r.correct[i]) { right++; fb.textContent = "✓ Correct"; fb.className = "fb ok"; }
-          else { fb.textContent = "✗ Not quite. Review the lesson and try again."; fb.className = "fb bad"; }
-        });
-        res.textContent = r.demo ? "Demo mode: answers are graded only on the live site. Level 1 earned."
-          : r.passed ? "All correct! Level 1 earned." : `${right} of ${s.check.length} correct. You need all ${s.check.length}; retakes are unlimited.`;
-      } catch (err) { res.textContent = "Could not check your answers: " + err.message; }
-      btn.disabled = false;
-    });
+    let passedBefore = level >= 1, tries = 0;
+
+    function intro(note) {
+      slot.innerHTML = `
+        <section class="quiz quiz-intro"><h3>Level 1 check ${passedBefore ? "<span class='chip ok'>Passed</span>" : ""}</h3>
+          <p>10 questions, drawn at random from a bank of 20 for this skill. Score <strong>8 of 10 (80%)</strong> to earn Level 1.
+          You see which answers were right, with a short explanation, after you submit. Retakes are unlimited and each one draws a new set.</p>
+          ${passedBefore ? `<p class="muted">You've already earned Level 1 here. Retaking is good practice and can't lower your level.</p>` : ""}
+          ${note ? `<p class="quiz-note">${esc(note)}</p>` : ""}
+          <button type="button" class="btn primary quiz-start">${tries ? "Try a new set of 10" : passedBefore ? "Practice again" : "Start the check"}</button>
+          <span class="quiz-result"></span>
+        </section>`;
+      const btn = slot.querySelector(".quiz-start"), res = slot.querySelector(".quiz-result");
+      btn.onclick = async () => {
+        btn.disabled = true; res.textContent = "Drawing your questions…";
+        try { render(await api.start()); }
+        catch (err) { res.textContent = "Could not start the check: " + err.message; btn.disabled = false; }
+      };
+    }
+
+    function render(set) {
+      const qs = set.questions || [], n = qs.length, need = Math.ceil(n * PASS);
+      tries++;
+      slot.innerHTML = `
+        <section class="quiz"><h3>Level 1 check <span class="chip quiz-progress">0 of ${n} answered</span></h3>
+        ${set.demo ? `<p class="muted">Demo preview: shows this skill's sample questions. The live site draws 10 of 20 and grades them.</p>` : ""}
+        <form novalidate>${qs.map((q, i) => `
+          <fieldset class="quiz-q" data-q="${i}"><legend>${i + 1}. ${esc(q.q)}</legend>
+          ${q.o.map((o, j) => `<label data-opt="${j}"><input type="radio" name="q${i}" value="${j}"> <span>${esc(o)}</span></label>`).join("")}
+          <div class="fb" aria-live="polite"></div></fieldset>`).join("")}
+          <div class="quiz-actions"><button type="submit" class="btn primary">Check my answers</button>
+          <span class="quiz-result" aria-live="polite"></span></div>
+        </form></section>`;
+      const form = slot.querySelector("form"), btn = form.querySelector("button[type=submit]"),
+        res = form.querySelector(".quiz-result"), prog = slot.querySelector(".quiz-progress");
+      const chosen = () => qs.map((q, i) => { const el = form.querySelector(`input[name=q${i}]:checked`); return el ? Number(el.value) : null; });
+      form.addEventListener("change", () => { prog.textContent = `${chosen().filter(c => c !== null).length} of ${n} answered`; });
+      form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const choices = chosen(), missing = choices.indexOf(null);
+        if (missing >= 0) {
+          res.textContent = `Answer every question first (question ${missing + 1} is blank).`;
+          form.querySelector(`fieldset[data-q="${missing}"]`).scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+        btn.disabled = true; res.textContent = "Checking…";
+        try {
+          const r = await api.submit(set.session, choices);
+          showResults(form, qs, choices, r, need);
+        } catch (err) { res.textContent = "Could not check your answers: " + err.message; btn.disabled = false; }
+      });
+    }
+
+    function showResults(form, qs, choices, r, need) {
+      const total = r.total || qs.length, right = r.right != null ? r.right : r.results.filter(x => x.correct).length;
+      form.querySelectorAll("input").forEach(el => { el.disabled = true; });
+      qs.forEach((q, i) => {
+        const x = r.results[i] || {}, fs = form.querySelector(`fieldset[data-q="${i}"]`), fb = fs.querySelector(".fb");
+        fs.classList.add(x.correct ? "is-right" : "is-wrong");
+        if (x.answer != null) { const lab = fs.querySelector(`label[data-opt="${x.answer}"]`); if (lab) lab.classList.add("is-answer"); }
+        if (!x.correct) { const lab = fs.querySelector(`label[data-opt="${choices[i]}"]`); if (lab) lab.classList.add("is-chosen-wrong"); }
+        fb.className = "fb " + (x.correct ? "ok" : "bad");
+        fb.innerHTML = x.correct ? "✓ Correct"
+          : `✗ Not quite.${x.answer != null ? ` Correct answer: <strong>${esc(q.o[x.answer])}</strong>.` : ""}${x.why ? `<div class="quiz-why">${esc(x.why)}</div>` : ""}`;
+      });
+      const pct = Math.round(100 * right / total), first = r.passed && !passedBefore;
+      if (r.passed) passedBefore = true;
+      const head = r.demo ? "Demo mode: answers are graded only on the live site. Level 1 earned."
+        : r.passed ? (first ? `${right} of ${total} (${pct}%). Passed! Level 1 earned.` : `${right} of ${total} (${pct}%). Passed.`)
+        : `${right} of ${total} (${pct}%). You need ${need} of ${total} to pass. Review the explanations above, then try a new set.`;
+      const actions = form.querySelector(".quiz-actions");
+      actions.innerHTML = `
+        <div class="quiz-score ${r.passed ? "pass" : "fail"}" role="status"><span class="quiz-score-num">${right}/${total}</span> <span>${esc(head)}</span></div>
+        <button type="button" class="btn ${r.passed ? "ghost" : "primary"} quiz-again">Try a new set of 10</button>`;
+      actions.querySelector(".quiz-again").onclick = () => intro();
+      actions.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    intro();
   }
 
   // ---------- CSV ----------

@@ -39,15 +39,31 @@ create table if not exists public.settings (
 );
 insert into public.settings (id) values (1) on conflict do nothing;
 
--- Answer key for the Level 1 checks. Students can never read this table; the submit_check
--- function below grades their answers on the server. Fill it with check-answers.sql
--- (kept private, NOT in the GitHub repository). q_index and answer count from 0.
-create table if not exists public.check_answers (
+-- Question bank for the Level 1 checks: 20 questions per skill, WITH the correct answers.
+-- Students can never read this table. Fill it with question-bank.sql (kept private, NOT in the
+-- GitHub repository). q_num and answer count from 0; options is a JSON list of option texts.
+create table if not exists public.check_questions (
   skill_id text not null,
-  q_index int not null,
+  q_num int not null,
+  question text not null,
+  options jsonb not null,
   answer int not null,
-  primary key (skill_id, q_index)
+  explanation text not null default '',
+  primary key (skill_id, q_num)
 );
+
+-- One row per check attempt: which 10 questions were drawn and the order their options were shown in.
+-- Written only by start_check / grade_check below.
+create table if not exists public.check_sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  skill_id text not null,
+  q_nums int[] not null,
+  orders jsonb not null,          -- orders[i][j] = original option number shown in position j of question i
+  created_at timestamptz not null default now(),
+  submitted_at timestamptz
+);
+create index if not exists check_sessions_user_skill on public.check_sessions (user_id, skill_id);
 
 -- ---------- Helpers ----------
 create or replace function public.is_instructor() returns boolean
@@ -78,30 +94,69 @@ begin
   return coalesce(ok, false);
 end; $$;
 
--- Grades a Level 1 check on the server. Returns which answers were right and awards Level 1
--- when all are correct. This is the only way a student's progress can change.
-create or replace function public.submit_check(p_skill text, p_answers int[]) returns jsonb
+-- Level 1 checks. start_check draws 10 random questions from the skill's bank (options shuffled)
+-- and returns them WITHOUT answers. grade_check grades that attempt on the server: 80% (8 of 10)
+-- or better passes and awards Level 1. These are the only ways a student's progress can change.
+create or replace function public.start_check(p_skill text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); total int; right_n int := 0; res boolean[] := '{}'; r record; ok boolean;
+declare uid uuid := auth.uid(); picked int[]; ords jsonb := '[]'::jsonb; qs jsonb := '[]'::jsonb;
+        sid uuid; r record; ord jsonb; shown jsonb;
 begin
   if uid is null then raise exception 'Please sign in first.'; end if;
-  select count(*) into total from public.check_answers where skill_id = p_skill;
-  if total = 0 then raise exception 'This check has no answer key yet. Please tell your instructor.'; end if;
-  for r in select q_index, answer from public.check_answers where skill_id = p_skill order by q_index loop
-    ok := coalesce(p_answers[r.q_index + 1] = r.answer, false);
-    res := res || ok;
-    if ok then right_n := right_n + 1; end if;
+  select array_agg(q_num) into picked from (
+    select q_num from public.check_questions where skill_id = p_skill order by random() limit 10) t;
+  if picked is null then raise exception 'This check has no questions yet. Please tell your instructor.'; end if;
+  for r in select q.question, q.options from unnest(picked) with ordinality as u(n, pos)
+           join public.check_questions q on q.skill_id = p_skill and q.q_num = u.n order by u.pos loop
+    select jsonb_agg(k order by random()) into ord from generate_series(0, jsonb_array_length(r.options) - 1) k;
+    select jsonb_agg(r.options -> (o.v::int) order by o.pos) into shown from jsonb_array_elements_text(ord) with ordinality as o(v, pos);
+    ords := ords || jsonb_build_array(ord);
+    qs := qs || jsonb_build_array(jsonb_build_object('q', r.question, 'o', shown));
   end loop;
-  insert into public.attempts (user_id, skill_id, score) values (uid, p_skill, right_n::numeric / total);
-  if right_n = total and not exists (
-    select 1 from public.progress where user_id = uid and skill_id = p_skill and level >= 1) then
-    insert into public.progress (user_id, skill_id, level) values (uid, p_skill, 1)
+  -- Unfinished earlier attempts at this skill are no longer needed.
+  delete from public.check_sessions where user_id = uid and skill_id = p_skill and submitted_at is null;
+  insert into public.check_sessions (user_id, skill_id, q_nums, orders) values (uid, p_skill, picked, ords)
+    returning id into sid;
+  return jsonb_build_object('session', sid, 'questions', qs);
+end; $$;
+
+create or replace function public.grade_check(p_session uuid, p_answers int[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); s public.check_sessions; total int; right_n int := 0; passed boolean;
+        res jsonb := '[]'::jsonb; q public.check_questions; ord jsonb; chosen int; key_pos int; ok boolean;
+begin
+  if uid is null then raise exception 'Please sign in first.'; end if;
+  select * into s from public.check_sessions where id = p_session and user_id = uid;
+  if not found then raise exception 'This check has expired. Please start a new one.'; end if;
+  if s.submitted_at is not null then raise exception 'These answers were already graded. Start a new check to try again.'; end if;
+  total := array_length(s.q_nums, 1);
+  for i in 1..total loop
+    ord := s.orders -> (i - 1);
+    select * into q from public.check_questions where skill_id = s.skill_id and q_num = s.q_nums[i];
+    if not found then  -- question removed from the bank after the attempt started: don't penalize
+      res := res || jsonb_build_array(jsonb_build_object('correct', true, 'answer', null, 'why', ''));
+      right_n := right_n + 1; continue;
+    end if;
+    chosen := p_answers[i];
+    select (o.pos - 1)::int into key_pos from jsonb_array_elements_text(ord) with ordinality as o(v, pos) where o.v::int = q.answer;
+    ok := chosen is not null and chosen = key_pos;
+    if ok then right_n := right_n + 1; end if;
+    res := res || jsonb_build_array(jsonb_build_object('correct', ok, 'answer', key_pos, 'why', q.explanation));
+  end loop;
+  passed := right_n * 10 >= total * 8;
+  update public.check_sessions set submitted_at = now() where id = s.id;
+  insert into public.attempts (user_id, skill_id, score) values (uid, s.skill_id, right_n::numeric / total);
+  if passed and not exists (
+    select 1 from public.progress where user_id = uid and skill_id = s.skill_id and level >= 1) then
+    insert into public.progress (user_id, skill_id, level) values (uid, s.skill_id, 1)
       on conflict (user_id, skill_id) do update set level = 1;
   end if;
-  return jsonb_build_object('correct', to_jsonb(res), 'right', right_n, 'total', total, 'passed', right_n = total);
+  return jsonb_build_object('results', res, 'right', right_n, 'total', total, 'passed', passed);
 end; $$;
-revoke all on function public.submit_check(text, int[]) from public, anon;
-grant execute on function public.submit_check(text, int[]) to authenticated;
+revoke all on function public.start_check(text) from public, anon;
+revoke all on function public.grade_check(uuid, int[]) from public, anon;
+grant execute on function public.start_check(text) to authenticated;
+grant execute on function public.grade_check(uuid, int[]) to authenticated;
 
 -- Students may only award themselves Level 1 (by passing the in-app check), never higher,
 -- and may not lower a level the instructor set.
@@ -165,7 +220,8 @@ alter table public.profiles enable row level security;
 alter table public.progress enable row level security;
 alter table public.attempts enable row level security;
 alter table public.settings enable row level security;
-alter table public.check_answers enable row level security;
+alter table public.check_questions enable row level security;
+alter table public.check_sessions enable row level security;
 alter table public.allowed_emails enable row level security;
 
 drop policy if exists profiles_read on public.profiles;
@@ -176,7 +232,7 @@ create policy profiles_update on public.profiles for update using (id = auth.uid
 drop policy if exists progress_read on public.progress;
 create policy progress_read on public.progress for select using (user_id = auth.uid() or public.is_instructor());
 drop policy if exists progress_write on public.progress;
--- Students change progress only through submit_check (above); direct writes are instructor-only.
+-- Students change progress only through grade_check (above); direct writes are instructor-only.
 create policy progress_write on public.progress for insert with check (public.is_instructor());
 drop policy if exists progress_update on public.progress;
 create policy progress_update on public.progress for update using (public.is_instructor());
@@ -185,12 +241,15 @@ create policy progress_delete on public.progress for delete using (public.is_ins
 
 drop policy if exists attempts_read on public.attempts;
 create policy attempts_read on public.attempts for select using (user_id = auth.uid() or public.is_instructor());
--- Attempts are recorded only by submit_check.
+-- Attempts are recorded only by grade_check.
 drop policy if exists attempts_write on public.attempts;
 
--- Answer key: instructor-only.
-drop policy if exists check_answers_instructor on public.check_answers;
-create policy check_answers_instructor on public.check_answers for all using (public.is_instructor()) with check (public.is_instructor());
+-- Question bank (with answers): instructor-only. Check attempts: instructor can read; students
+-- reach both only through start_check and grade_check.
+drop policy if exists check_questions_instructor on public.check_questions;
+create policy check_questions_instructor on public.check_questions for all using (public.is_instructor()) with check (public.is_instructor());
+drop policy if exists check_sessions_instructor on public.check_sessions;
+create policy check_sessions_instructor on public.check_sessions for select using (public.is_instructor());
 
 -- Settings (join code, grading points) are instructor-only.
 drop policy if exists settings_read on public.settings;
@@ -202,10 +261,17 @@ drop policy if exists allowed_emails_instructor on public.allowed_emails;
 create policy allowed_emails_instructor on public.allowed_emails for all using (public.is_instructor()) with check (public.is_instructor());
 
 -- ---------- Access for signed-in users (row-level security above still limits each row) ----------
-grant select, insert, update, delete on public.profiles, public.progress, public.attempts, public.settings, public.check_answers, public.allowed_emails to authenticated;
+grant select, insert, update, delete on public.profiles, public.progress, public.attempts, public.settings, public.check_questions, public.allowed_emails to authenticated;
+grant select on public.check_sessions to authenticated;
 grant execute on function public.join_course(text) to authenticated;
 grant execute on function public.is_instructor() to authenticated;
 
 -- ---------- After you create your own account ----------
 -- Make yourself the instructor (replace the email), then run this line:
 -- update public.profiles set role = 'instructor', enrolled = true where email = 'you@university.edu';
+
+-- ---------- Old 3-question checks (before December 2026) ----------
+-- Earlier versions used a table check_answers and a function submit_check. The site no longer uses
+-- them. Once the new site is live you may remove them by running these two lines:
+-- drop function if exists public.submit_check(text, int[]);
+-- drop table if exists public.check_answers;

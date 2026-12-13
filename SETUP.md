@@ -25,7 +25,7 @@ You then embed the site in a Canvas page. Until you finish setup, the site runs 
 
 1. Create a free account at [supabase.com](https://supabase.com) and click **New project**. Pick a region near you and save the database password somewhere safe.
 2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**. This creates the tables, the security rules and the class-code check.
-   Then open a second new query, paste the whole of **`check-answers.sql`** and click **Run**. That file is the answer key for the Level 1 checks. It is kept **out of the GitHub repository** on purpose (it's in the private project files), so students can't read the answers from the website. The site sends each student's choices to Supabase, which grades them and awards Level 1.
+   Then open a second new query, paste the whole of **`question-bank.sql`** and click **Run**. That file holds the Level 1 question bank (20 questions per skill, with answers and short explanations). It is kept **out of the GitHub repository** on purpose (it's in the private project files), so students can't read the answers from the website. Each time a student starts a check, Supabase picks 10 of the 20 questions at random and shuffles the options; it grades the answers, and 8 of 10 (80%) earns Level 1.
 3. Go to **Authentication → Sign In / Providers → Email**:
    - If **you** will create student accounts from the admin page, turn **Confirm email off**. Otherwise new accounts can't sign in until they click an email link.
    - If students will sign up themselves, you can leave it on.
@@ -54,7 +54,7 @@ GitHub Pages sites can be up to 1 GB with a soft bandwidth limit of 100 GB per m
 
 **To update content later**, edit `js/skills.js` on GitHub (click the file, then the pencil icon) and commit. The site updates in a minute or two.
 
-**Changing a Level 1 check question.** The questions and options are in `js/skills.js`, but the correct answers are only in Supabase. If you add a question or change which option is correct, also update the answer in Supabase **Table Editor → check_answers** (one row per question: skill ID, question number starting at 0, correct option number starting at 0). A skill with no rows there shows students "This check has no answer key yet." 
+**Changing a Level 1 check question.** The full bank lives in the private project files under `skill-tree-private/question-bank/` (one text file each for Excel, Data Science and MATLAB). Each question is a `Q:` line, the correct option starts with `*`, wrong options start with `-`, and `W:` is the explanation students see if they miss it. After editing, ask Claude to rebuild `question-bank.sql` (or run `python3 tools/build_question_bank.py <question-bank folder> > question-bank.sql`), then paste it into the Supabase SQL Editor and click **Run**. Rerunning it replaces the bank and does not touch students' levels or scores. You can also fix a single question directly in Supabase **Table Editor → check_questions**. The few questions under `check:` in `js/skills.js` are only samples for the offline demo.
 
 ## Step 3: Make yourself the instructor (5 minutes)
 
@@ -124,7 +124,7 @@ The quiz-to-skill mapping lives in `js/skills.js` (`canvas:` on each skill). Ite
 | --- | --- |
 | `index.html` | Student skill tree |
 | `admin.html` | Instructor dashboard |
-| `js/skills.js` | **All course content**: skills, prerequisites, bridges, Canvas mapping, Level 1 check questions, placeholders |
+| `js/skills.js` | **All course content**: skills, prerequisites, bridges, Canvas mapping, sample Level 1 questions for the demo (the real bank is in Supabase), placeholders |
 | `js/sources.js` | Bibliography. Every resource link points to an entry here |
 | `js/config.js` | Supabase URL and key, course name |
 | `js/tree.js`, `js/ui.js`, `js/app.js`, `js/admin.js`, `js/backend.js` | Site code |
