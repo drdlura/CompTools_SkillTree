@@ -54,8 +54,9 @@
     if (!me) return showAuth("signin");
     if (me.role === "student" && !me.enrolled) return showAuth("join");
     progress = await B.myProgress();
+    window.Study.setUser(me.id || me.email);
     $("#auth").hidden = true; $("#app").hidden = false;
-    renderTop(); draw();
+    renderTop(); home();
     // deep link: index.html#E4 opens that skill (handy for links from Canvas modules)
     const h = decodeURIComponent(location.hash.slice(1));
     if (T.byId[h]) select(h);
@@ -78,14 +79,56 @@
     $("#refs-btn").onclick = () => { $("#refs-body").innerHTML = U.referencesHtml(); $("#refs").showModal(); };
   }
 
-  function draw() { T.render($("#tree"), progress, { selected, onSelect: select }); }
+  function draw() {
+    const leveled = window.Study.sync(progress);
+    T.render($("#tree"), progress, { selected, onSelect: select, review: window.Study.reviewDue(progress), next: new Set(T.suggestions(progress).map(s => s.id)), leveled });
+    leveled.forEach(id => toast(`Level up! ${id} · ${U.LEVEL_NAMES[progress[id]]}`));
+  }
+
+  // zoom: scale the tree beyond the panel width and scroll it
+  let zoom = 1;
+  document.querySelectorAll(".zbtn").forEach(b => b.addEventListener("click", () => {
+    const z = Number(b.dataset.z); zoom = z === 0 ? 1 : Math.min(2.2, Math.max(1, zoom + z * 0.3));
+    $("#tree").style.width = (zoom * 100) + "%";
+  }));
+
+  function toast(text) {
+    const t = document.createElement("div"); t.className = "toast"; t.textContent = text;
+    document.body.appendChild(t); setTimeout(() => t.classList.add("show"), 20);
+    setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 400); }, 3200);
+  }
+
+  // Panel when no skill is open: what to do next, what to review, and progress by branch.
+  function home() {
+    selected = null; draw();
+    const nxt = T.suggestions(progress, 4), due = [...window.Study.reviewDue(progress)].map(id => T.byId[id]).filter(Boolean);
+    const card = s => `<button class="next-card" data-go="${s.id}" style="--bc:${T.BRANCH[s.branch].color}"><span class="nc-id">${s.id}</span><span><strong>${U.esc(T.shortName(s))}</strong><small>${T.BRANCH[s.branch].label} · Week ${s.week}${window.MEDIA && window.MEDIA[s.id] ? ` · ${window.MEDIA[s.id].watch[0].len} video` : ""}</small></span></button>`;
+    const br = Object.entries(T.BRANCH).map(([b, v]) => {
+      const all = window.SKILLS.filter(s => s.branch === b), c = i => all.filter(s => (progress[s.id] || 0) >= i).length;
+      return `<div class="br-row"><span style="color:${v.color}">${v.label}</span><div class="br-bar">${[1, 2, 3].map(i => `<i class="l${i}" style="width:${(100 * c(i) / all.length).toFixed(1)}%"></i>`).join("")}</div><small>${c(1)}/${all.length}</small></div>`;
+    }).join("");
+    const name = (me.full_name || "").split(" ")[0];
+    $("#panel").innerHTML = `<div class="home">
+      <h2>${name ? `Welcome back, ${U.esc(name)}` : "Welcome"}</h2>
+      ${due.length ? `<h3>↻ Review these</h3><p class="muted small">You learned these more than a week ago. A quick review now helps them stick.</p><div class="next-list">${due.slice(0, 3).map(card).join("")}</div>` : ""}
+      <h3>Up next</h3>
+      ${nxt.length ? `<div class="next-list">${nxt.map(card).join("")}</div>` : `<p class="muted">Every open skill is at Level 1 or higher. Work toward Practice and Master next.</p>`}
+      <h3>Your progress</h3><div class="branches">${br}</div>
+      <h3>How each skill works</h3>
+      <ol class="how"><li><b>Watch</b> a short video with two questions to look for.</li><li><b>Try it</b> with a 10 to 20 minute hands-on activity.</li><li><b>Check</b> with 10 questions to earn Level 1 (8 of 10 to pass, unlimited retakes).</li><li><b>Practice</b> to earn Level 2, then <b>apply</b> it on an engineering problem for Level 3.</li></ol>
+      <p class="muted small">Bridge skills (dashed gold ring) join the Excel and MATLAB sides. Click any skill on the tree, even a locked one, to read ahead.</p>
+    </div>`;
+    $("#panel").querySelectorAll("[data-go]").forEach(b => b.onclick = () => select(b.dataset.go));
+  }
 
   function select(id) {
     selected = id; draw();
     const s = T.byId[id], L = progress[id] || 0;
     const panel = $("#panel");
-    panel.innerHTML = U.skillDetail(s, progress, { instructor: me && me.role === "instructor" });
+    panel.innerHTML = `<button class="back link" id="home-btn">← Dashboard</button>` + U.skillDetail(s, progress, { instructor: me && me.role === "instructor" });
     panel.scrollTop = 0;
+    panel.querySelector("#home-btn").onclick = () => { history.replaceState(null, "", location.pathname + location.search); home(); };
+    U.bindDetail(panel, draw);
     U.checkQuiz(panel.querySelector("#check-slot"), s, L, T.isUnlocked(s, progress) || L > 0, {
       start: () => B.startCheck(id),
       submit: async (session, choices) => {

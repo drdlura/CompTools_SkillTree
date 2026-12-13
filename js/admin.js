@@ -117,8 +117,9 @@
     const panel = $("#student-panel");
     panel.innerHTML = `<div class="card setlevel"><h3>Set level for ${esc((students.find(x => x.id === uid) || {}).full_name || "")}</h3>
       <div class="level-buttons">${[0, 1, 2, 3].map(i => `<button class="btn ${i === L ? "primary" : ""}" data-l="${i}">${i} ${U.LEVEL_NAMES[i]}</button>`).join("")}</div>
-      <input id="lvl-note" placeholder="Optional note (e.g. HW 3, pump curve fit)"></div>` + U.skillDetail(s, p, { instructor: true });
+      <input id="lvl-note" placeholder="Optional note (e.g. HW 3, pump curve fit)"></div>` + U.skillDetail(s, p, { instructor: true, viewOnly: true });
     panel.querySelector("#check-slot").remove();
+    U.bindDetail(panel);
     panel.querySelectorAll("[data-l]").forEach(b => b.onclick = async () => {
       const nl = Number(b.dataset.l);
       if (nl === 3 && !T.bridgeReady(s, p) && !confirm("This bridge skill does not have both Excel and MATLAB sides at Level 2. Award Level 3 anyway?")) return;
