@@ -34,11 +34,16 @@ window.Backend = (function () {
         const rows = must(await sb.from("progress").select("skill_id, level").eq("user_id", s.user.id));
         return Object.fromEntries(rows.map(r => [r.skill_id, r.level]));
       },
-      // Answers are graded on the server (supabase/schema.sql: submit_check) so the key never reaches the browser.
-      // Returns { correct: [true/false per question], passed }. Passing also records Level 1.
-      async submitCheck(skillId, choices) {
-        const r = must(await sb.rpc("submit_check", { p_skill: skillId, p_answers: choices }));
-        return { correct: r.correct || [], passed: !!r.passed };
+      // Level 1 checks run on the server (supabase/schema.sql: start_check, grade_check) so the answer bank
+      // never reaches the browser. startCheck draws 10 random questions (options shuffled) without answers.
+      async startCheck(skillId) {
+        const r = must(await sb.rpc("start_check", { p_skill: skillId }));
+        return { session: r.session, questions: r.questions || [] };
+      },
+      // Returns { results: [{ correct, answer, why }], right, total, passed }. 8 of 10 passes and records Level 1.
+      async submitCheck(session, choices) {
+        const r = must(await sb.rpc("grade_check", { p_session: session, p_answers: choices }));
+        return { results: r.results || [], right: r.right, total: r.total, passed: !!r.passed };
       },
       // ---- instructor ----
       async students() { return must(await sb.from("profiles").select("*").eq("role", "student").order("full_name")); },
@@ -115,11 +120,17 @@ window.Backend = (function () {
       async signOut() { const db = load(); db.session = null; save(db); },
       async me() { const db = load(); return db.session ? db.users[db.session] : null; },
       async myProgress() { const db = load(); return { ...(db.progress[db.session] || {}) }; },
-      // Demo mode has no answer key (it lives only in Supabase), so any complete set of answers passes.
-      async submitCheck(skillId, choices) {
+      // Demo mode has no question bank (it lives only in Supabase), so it previews the sample questions
+      // from js/skills.js and any complete set of answers passes.
+      async startCheck(skillId) {
+        const s = window.SKILLS.find(x => x.id === skillId) || {};
+        return { session: "demo-" + skillId, questions: (s.check || []).map(q => ({ q: q.q, o: q.o.slice() })), demo: true };
+      },
+      async submitCheck(session, choices) {
+        const skillId = String(session).replace(/^demo-/, "");
         const db = load(); const p = db.progress[db.session] = db.progress[db.session] || {};
         if (!(p[skillId] >= 1)) p[skillId] = 1; save(db);
-        return { correct: choices.map(() => true), passed: true, demo: true };
+        return { results: choices.map(() => ({ correct: true, answer: null, why: "" })), right: choices.length, total: choices.length, passed: true, demo: true };
       },
       async students() { const db = load(); return Object.values(db.users).filter(u => u.role === "student").sort((a, b) => a.full_name.localeCompare(b.full_name)); },
       async allProgress() { return load().progress; },

@@ -86,10 +86,13 @@
     const panel = $("#panel");
     panel.innerHTML = U.skillDetail(s, progress, { instructor: me && me.role === "instructor" });
     panel.scrollTop = 0;
-    U.checkQuiz(panel.querySelector("#check-slot"), s, L, T.isUnlocked(s, progress) || L > 0, async choices => {
-      const r = await B.submitCheck(id, choices);
-      if (r.passed && !(progress[id] >= 1)) { progress[id] = 1; renderTop(); draw(); panel.querySelector(".lvl-badge").classList.add("on", "l1"); }
-      return r;
+    U.checkQuiz(panel.querySelector("#check-slot"), s, L, T.isUnlocked(s, progress) || L > 0, {
+      start: () => B.startCheck(id),
+      submit: async (session, choices) => {
+        const r = await B.submitCheck(session, choices);
+        if (r.passed && !(progress[id] >= 1)) { progress[id] = 1; renderTop(); draw(); panel.querySelector(".lvl-badge").classList.add("on", "l1"); }
+        return r;
+      },
     });
     if (window.innerWidth < 900) panel.scrollIntoView({ behavior: "smooth" });
   }

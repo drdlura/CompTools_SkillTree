@@ -3,13 +3,14 @@
 // needs: skills that must reach Level 1 first.
 // bridge: tool skills that also open a center skill (Level 3 needs both sides).
 // resources: keys into SOURCES (js/sources.js).
-// canvas: existing Canvas items that award a level.  check: Level 1 questions. Correct answers are NOT stored here:
-// they live in the Supabase table check_answers (see SETUP.md), so students cannot read them from the page.
+// canvas: existing Canvas items that award a level.  check: a few sample Level 1 questions, used only to mark that a
+// skill has a check and for the offline demo. The real bank (20 per skill, with answers) lives only in Supabase
+// (table check_questions, see SETUP.md), so students cannot read the answers from the page.
 // todo: open placeholders to fill in together.  New skills not in the Fall 2026 course are marked added:true.
 
 window.LEVELS = [
   { n: 0, name: "Not started" },
-  { n: 1, name: "Learn", how: "Watch the lesson and pass the 3-question check (retakes allowed)." },
+  { n: 1, name: "Learn", how: "Watch the lesson and pass the 10-question check with 80% (8 of 10). Each try draws a new set from a bank of 20." },
   { n: 2, name: "Practice", how: "Score 80% or higher on the practice set or the matching Canvas quiz." },
   { n: 3, name: "Master", how: "Use the skill on an engineering problem (homework, in-class case or project)." },
 ];
