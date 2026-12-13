@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo">⟁</span> <span id="course-name">Skill Tree</span></div>
+  <div class="brand"><svg class="logo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="5" cy="19" r="2.6"/><circle cx="19" cy="19" r="2.6"/><circle cx="12" cy="13" r="2.6"/><path d="M12 6.6v3.8M10.3 14.8 6.7 17.2M13.7 14.8l3.6 2.4"/></svg> <span id="course-name">Skill Tree</span></div>
   <div class="top-right" id="top-right"></div>
 </header>
 
@@ -46,20 +46,20 @@
 
 <main id="app" class="app" hidden>
   <section class="tree-wrap">
-    <div class="legend">
-      <span><i class="dot locked"></i>Locked</span><span><i class="dot open"></i>Ready</span>
-      <span><i class="dot l1"></i>Learn</span><span><i class="dot l2"></i>Practice</span><span><i class="dot l3"></i>Master</span>
-      <span><i class="dash"></i>Bridge link</span>
+    <div class="tree-tools">
+      <div class="legend">
+        <span><i class="dot locked"></i>Locked</span><span><i class="dot ready"></i>Ready</span>
+        <span><i class="seg-key l1"></i>Learn</span><span><i class="seg-key l2"></i>Practice</span><span><i class="seg-key l3"></i>Master</span>
+        <span><i class="dash"></i>Bridge</span><span><i class="rv">↻</i>Review due</span>
+      </div>
+      <div class="zoom" role="group" aria-label="Zoom the tree">
+        <button class="zbtn" data-z="-1" aria-label="Zoom out">−</button><button class="zbtn" data-z="0" aria-label="Fit to width">Fit</button><button class="zbtn" data-z="1" aria-label="Zoom in">+</button>
+      </div>
     </div>
     <div id="tree" class="tree"></div>
   </section>
   <aside id="panel" class="panel">
-    <div class="panel-empty">
-      <h2>Pick a skill</h2>
-      <p>Start at the top of any branch. Each skill has a short lesson, cited resources and a 3-question check. Passing the check earns <strong>Level 1</strong> and unlocks the next skills.</p>
-      <p>Your instructor awards <strong>Level 2 (Practice)</strong> from quizzes and <strong>Level 3 (Master)</strong> from engineering problems.</p>
-      <p><strong>Bridge skills</strong> (double ring) sit where Excel and MATLAB meet. Do them in both tools to master them.</p>
-    </div>
+    <div class="panel-empty"><h2>Loading…</h2></div>
   </aside>
 </main>
 
@@ -69,6 +69,8 @@
 <script src="js/config.js"></script>
 <script src="js/sources.js"></script>
 <script src="js/skills.js"></script>
+<script src="js/media.js"></script>
+<script src="js/study.js"></script>
 <script src="js/tree.js"></script>
 <script src="js/backend.js"></script>
 <script src="js/ui.js"></script>
