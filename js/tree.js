@@ -143,14 +143,17 @@ window.Tree = (function () {
 
   function escapeHtml(t) { return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
+  // Grade: points earned over a total. points[n] = what a module is worth at Level n (default Learn 1 + Practice 2 +
+  // Master 1 = 1, 3, 4). The total is the instructor's grade_total setting (for example 90 or 100); without one it is
+  // every module counted through the chosen week at full Level 3. The percentage is capped at 100%.
   function score(progress, settings) {
-    const pts = (settings && settings.points) || { 1: 1, 2: 2, 3: 3 };
+    const pts = (settings && settings.points) || { 1: 1, 2: 3, 3: 4 };
     const wk = (settings && settings.through_week) || 15;
     const inScope = window.SKILLS.filter(s => s.week <= wk);
-    const possible = inScope.reduce((a) => a + Number(pts[3] || 0), 0);
-    const earned = inScope.reduce((a, s) => a + (lvl(progress, s.id) ? Number(pts[lvl(progress, s.id)] || 0) : 0), 0);
-    return { earned, possible, pct: possible ? earned / possible : 0, count: inScope.length };
+    const total = Number(settings && settings.grade_total) || 0;
+    const possible = total > 0 ? total : inScope.reduce((a) => a + Number(pts[3] || 0), 0);
+    const earned = window.SKILLS.reduce((a, s) => a + (lvl(progress, s.id) ? Number(pts[lvl(progress, s.id)] || 0) : 0), 0);
+    return { earned, possible, pct: possible ? Math.min(1, earned / possible) : 0, count: inScope.length };
   }
-
   return { byId, BRANCH, suggestions, isUnlocked, bridgeReady, bridgeSources, render, score, escapeHtml, shortName };
 })();
