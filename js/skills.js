@@ -56,8 +56,8 @@ window.SKILLS = [
     resources: ["ms_tables", "ms_filter", "ms_sort", "broman", "ms_xlookup"],
     canvas: [{ item: "Quiz 2 - Basic Excel Functions", level: 2 }, { item: "Quiz 4 Vlookup, Index/Match, Whatif, Solver", level: 2 }, { item: "Homework Project POWER QUERY & XLOOKUP", level: 3 }],
     check: [
-      { q: "What is the main advantage of an Excel Table over a plain range?", o: ["It uses less memory", "Formulas, filters and charts expand automatically with new rows", "It can't be sorted", "It hides formulas"] },
-      { q: "Broman and Woo recommend which layout for spreadsheet data?", o: ["Merged cells for headers", "Color-coding instead of columns", "One table per sheet with one row per observation", "Several tables side by side"] },
+      { q: "What is the main advantage of an Excel Table over a plain range?", o: ["It uses less memory and opens faster", "Formulas and charts grow with new rows", "It locks the data so it can't be sorted", "It hides the formulas from other users"] },
+      { q: "Broman and Woo recommend which layout for spreadsheet data?", o: ["Merged header cells over related columns", "Color-coding to mark groups of rows", "One table per sheet with one row per observation", "Several small tables side by side on one sheet"] },
       { q: "Filtering a table does what to rows that don't match?", o: ["Deletes them", "Moves them to a new sheet", "Turns them red", "Hides them temporarily"] },
     ],
   },
@@ -71,8 +71,8 @@ window.SKILLS = [
     canvas: [{ item: "Quiz 2 - Basic Excel Functions", level: 2 }],
     check: [
       { q: "Measured strain (x) vs. stress (y) at uneven strain values should be plotted as a...", o: ["Line chart", "Scatter (XY) chart", "Pie chart", "Stacked bar chart"] },
-      { q: "An R² of 0.98 on a linear trendline means...", o: ["98% of points lie on the line", "The slope is 0.98", "The line explains about 98% of the variance in y", "The model is causal"] },
-      { q: "Which chart best compares the average strength of four different materials?", o: ["Scatter chart", "Pie chart", "Surface chart", "Bar (column) chart"] },
+      { q: "An R² of 0.98 on a linear trendline means...", o: ["98% of the points lie exactly on the line", "The slope of the line is 0.98", "The line explains about 98% of the variance in y", "x causes 98% of the change in y"] },
+      { q: "Which chart best compares the average strength of four different materials?", o: ["Scatter (XY) chart", "Pie chart", "Surface chart", "Bar (column) chart"] },
     ],
   },
   {
@@ -84,8 +84,8 @@ window.SKILLS = [
     resources: ["ms_powerquery", "wickham", "ms_pivot"],
     canvas: [{ item: "Homework Project POWER QUERY & XLOOKUP", level: 3 }, { item: "Homework: Project Cost Pivot Tables", level: 3 }],
     check: [
-      { q: "What is the main benefit of cleaning data in Power Query instead of by hand?", o: ["It is faster to type", "The steps are recorded and can be refreshed on new data", "It makes the file smaller", "It removes the need for tables"] },
-      { q: "A CSV column of dates imports as text. Where is the best place to fix it?", o: ["Retype the dates", "Format the cells as Date afterward", "Change the column's data type in Power Query", "Delete the column"] },
+      { q: "What is the main benefit of cleaning data in Power Query instead of by hand?", o: ["It is faster to type values into Power Query", "Its steps are recorded and can be refreshed", "It makes the saved workbook much smaller", "It removes the need to use Excel Tables"] },
+      { q: "A CSV column of dates imports as text. Where is the best place to fix it?", o: ["Retype the dates by hand in the sheet", "Format the cells as Date after loading", "Change the column's data type in Power Query", "Sort the column so Excel detects dates"] },
       { q: "In tidy data, each variable is a ___ and each observation is a ___.", o: ["row, column", "sheet, cell", "cell, sheet", "column, row"] },
     ],
   },
@@ -100,8 +100,8 @@ window.SKILLS = [
     todo: "E13: Level 3 needs an engineering optimization case (for example a beam-weight or production-mix problem).",
     check: [
       { q: "Goal Seek changes how many input cells?", o: ["Two", "One", "Any number", "None"] },
-      { q: "A two-variable Data Table shows...", o: ["Two outputs for one input", "A chart", "One output for combinations of two inputs", "A pivot summary"] },
-      { q: "Goal Seek is solving which kind of problem?", o: ["Maximize f(x)", "Sort data", "Fit a line", "Find x so that f(x) = target"] },
+      { q: "A two-variable Data Table shows...", o: ["Two outputs as one input changes", "A chart of the output against both inputs", "One output for combinations of two inputs", "A pivot summary of the input values"] },
+      { q: "Goal Seek is solving which kind of problem?", o: ["Find x that makes f(x) as large as possible", "Find the best-fit line through data", "Find x that meets several limits at once", "Find x so that f(x) = target"] },
     ],
   },
   // ======================= DATA SCIENCE (center) =======================
@@ -117,7 +117,7 @@ window.SKILLS = [
     check: [
       { q: "Which comes first in the data lifecycle?", o: ["Visualization", "Collection", "Modeling", "Reporting"] },
       { q: "Which format is plain text and readable by almost any tool?", o: ["XLSX", "MAT", "CSV", "XLSB"] },
-      { q: "Wilson et al. (2017) recommend keeping raw data...", o: ["In the same file as results", "Only on paper", "In email", "Read-only and separate from processed data"] },
+      { q: "Wilson et al. (2017) recommend keeping raw data...", o: ["Next to the results in the same workbook", "Edited in place as errors are found", "Saved only in the final report's appendix", "Read-only and separate from processed data"] },
     ],
   },
   {
@@ -132,7 +132,7 @@ window.SKILLS = [
     todo: "D18: New skill, not in Fall 2026. Needs a practice set and an example in both Excel and MATLAB. D2: No Canvas item yet. Needs a messy-dataset practice set to clean in Excel and MATLAB.",
     check: [
       { q: "A measured length of 12.3 cm is multiplied by a measured factor of 2.0 (two significant figures). Report the result as...", o: ["24.6 cm", "25 cm", "24.60 cm", "24.600 cm"] },
-      { q: "Type A uncertainty is evaluated by...", o: ["Manufacturer specifications only", "Guessing", "Statistical analysis of repeated observations", "Rounding"] },
+      { q: "Type A uncertainty is evaluated by...", o: ["Reading values off the manufacturer's spec sheet", "Estimating from a calibration certificate", "Statistical analysis of repeated observations", "Using the resolution of the display"] },
       { q: "How many significant figures are in 0.00450?", o: ["2", "5", "6", "3"] },
     ],
   },
@@ -178,8 +178,8 @@ window.SKILLS = [
     canvas: [{ item: "Homework: Flowchart Demonstration", level: 3 }, { item: "Pseudocode and Conversion to Matlab Code", level: 3 }],
     check: [
       { q: "Which flowchart symbol represents a decision?", o: ["Rectangle", "Diamond", "Oval", "Parallelogram"] },
-      { q: "Which symbol represents input or output?", o: ["Diamond", "Oval", "Parallelogram", "Circle"] },
-      { q: "Which symbol marks start and end?", o: ["Diamond", "Rectangle", "Parallelogram", "Oval (terminator)"] },
+      { q: "Which symbol represents input or output?", o: ["Rectangle", "Diamond", "Parallelogram", "Oval"] },
+      { q: "Which symbol marks start and end?", o: ["Diamond (decision)", "Rectangle (process)", "Parallelogram (data)", "Oval (terminator)"] },
     ],
   },
   {
@@ -195,7 +195,7 @@ window.SKILLS = [
     check: [
       { q: "To find x where x³ − 2x − 5 = 0, you are solving a...", o: ["Sorting problem", "Root-finding problem", "Regression problem", "Lookup problem"] },
       { q: "How do you recast \"find d so that velocity = 2 m/s\" as a root-finding problem?", o: ["f(d) = velocity(d) × 2", "f(d) = 2", "f(d) = velocity(d) − 2 = 0", "f(d) = d − velocity"] },
-      { q: "f(1) = −3 and f(2) = 4. If f is continuous, what can you conclude?", o: ["There is no root between 1 and 2", "The root is exactly 1.5", "f has no roots", "There is at least one root between 1 and 2"] },
+      { q: "f(1) = −3 and f(2) = 4. If f is continuous, what can you conclude?", o: ["There is no root between 1 and 2", "The root is exactly halfway, at 1.5", "There is a root, but only if f is linear", "There is at least one root between 1 and 2"] },
     ],
   },
   {
@@ -224,9 +224,9 @@ window.SKILLS = [
     canvas: [{ item: "Homework: Linear Regressions - A Lesson in Alchemy", level: 3 }],
     todo: "D13: No quiz in Fall 2026 for Level 2. Needs a practice set.",
     check: [
-      { q: "Least-squares regression minimizes...", o: ["The sum of residuals", "The sum of squared residuals", "The number of outliers", "R²"] },
-      { q: "A residual plot with a clear U shape suggests...", o: ["A good linear fit", "Too few points", "The model is missing curvature", "Perfect data"] },
-      { q: "A residual is...", o: ["Predicted y minus x", "The slope", "R² minus 1", "Observed y minus predicted y"] },
+      { q: "Least-squares regression minimizes...", o: ["The sum of the residuals", "The sum of squared residuals", "The sum of absolute residuals", "The number of outliers"] },
+      { q: "A residual plot with a clear U shape suggests...", o: ["The linear model fits well", "There are too few data points", "The model is missing curvature", "The errors are perfectly random"] },
+      { q: "A residual is...", o: ["Predicted y minus observed y", "The vertical distance to the mean", "Observed y minus the mean of y", "Observed y minus predicted y"] },
     ],
   },
   {
@@ -253,7 +253,7 @@ window.SKILLS = [
     canvas: [{ item: "Quiz 8 - Probability, Central Limit Theorem, Confidence Intervals and Hypothesis Testing", level: 2 }, { item: "Quiz 9 Student t-test and Chi Squre Statistic", level: 2 }],
     check: [
       { q: "Quadrupling the sample size makes the standard error...", o: ["4× larger", "2× smaller", "4× smaller", "Unchanged"] },
-      { q: "A 95% confidence interval means...", o: ["95% of data fall in it", "The mean is 95% likely to be exactly at the center", "The method captures the true mean in 95% of repeated samples", "95% of samples are normal"] },
+      { q: "A 95% confidence interval means...", o: ["95% of the data values fall inside the interval", "The true mean is 95% likely to be at its center", "The method captures the true mean in 95% of repeated samples", "95% of repeated sample means fall inside this one interval"] },
       { q: "The standard error of the mean is...", o: ["s × n", "s / n", "s²", "s / √n"] },
     ],
   },
@@ -267,9 +267,9 @@ window.SKILLS = [
     canvas: [],
     todo: "D16: No Canvas item yet. Could be graded with a short report rubric inside the capstone. CAP: Placeholder. Needs a project prompt, a rubric and a curated list of datasets (for example USGS streamflow, NOAA climate, or a local lab dataset).",
     check: [
-      { q: "A strong figure caption...", o: ["Repeats the axis labels", "States what the figure shows and why it matters", "Is left blank", "Lists the software used"] },
+      { q: "A strong figure caption...", o: ["Repeats the axis labels in full sentences", "States what the figure shows and why it matters", "Lists the software and settings used", "Gives the file name of the data source"] },
       { q: "In a results table, numbers in a column should...", o: ["Use as many decimals as possible", "Mix units", "Use consistent units and precision", "Be centered text"] },
-      { q: "Where should the main finding appear in an engineering memo?", o: ["Only at the end", "In an appendix", "Nowhere; let readers decide", "At the start, in the first paragraph or summary"] },
+      { q: "Where should the main finding appear in an engineering memo?", o: ["At the end, after all the evidence is shown", "In an appendix, so the memo stays short", "In the methods section, beside the tests", "At the start, in the first paragraph or summary"] },
     ],
   },
   // ======================= MATLAB (right) =======================
@@ -297,7 +297,7 @@ window.SKILLS = [
     canvas: [{ item: "Quiz 5 Matlab Fundamentals", level: 2 }, { item: "Pseudocode and Conversion to Matlab Code", level: 3 }],
     check: [
       { q: "Which operator is a short-circuit logical AND for scalars?", o: ["&", "&&", "and()", "||"] },
-      { q: "In an if/elseif chain, how many branches run?", o: ["All that are true", "The last one", "Only the first true one", "None"] },
+      { q: "In an if/elseif chain, how many branches run?", o: ["Every branch whose condition is true", "Only the last true one", "Only the first true one", "All of them, in order"] },
       { q: "Which tests equality?", o: ["=", "===", "~=", "=="] },
     ],
   },
@@ -327,8 +327,8 @@ window.SKILLS = [
     todo: "M11: No Canvas item. Needs a practice set (for example plotting a stress field).",
     check: [
       { q: "Which command keeps the current plot so a second line is added?", o: ["figure", "hold on", "clf", "subplot"] },
-      { q: "plot(x, y, 'ro') draws...", o: ["A red line", "A red bar", "Red circle markers", "A red surface"] },
-      { q: "Which adds an axis label with units?", o: ["label x", "title('x')", "axis on", "xlabel('Time (s)')"] },
+      { q: "plot(x, y, 'ro') draws...", o: ["A red solid line", "Red square markers", "Red circle markers", "A red dotted line"] },
+      { q: "Which adds an axis label with units?", o: ["xlabel('x')", "title('Time (s)')", "label('Time (s)')", "xlabel('Time (s)')"] },
     ],
   },
   {
@@ -341,7 +341,7 @@ window.SKILLS = [
     canvas: [{ item: "Quiz 6 Functions, Plotting, Data File and Table in Matlab", level: 2 }],
     check: [
       { q: "A CSV has a header row and mixed text and numeric columns. Use...", o: ["readmatrix", "readtable", "load", "input"] },
-      { q: "readmatrix returns...", o: ["A table", "A string", "A numeric matrix", "A figure"] },
+      { q: "readmatrix returns...", o: ["A table", "A cell array", "A numeric matrix", "A string array"] },
       { q: "Which writes a table to a CSV file?", o: ["save", "disp", "fprintf only", "writetable"] },
     ],
   },
@@ -356,7 +356,7 @@ window.SKILLS = [
     todo: "M16: New skill, not in Fall 2026. Needs a practice set. M17: New skill that formalizes the Population Growth exercise. Needs a Level 2 practice set.",
     check: [
       { q: "fzero(@(x) x.^2 - 4, 1) returns approximately...", o: ["-2", "2", "4", "1"] },
-      { q: "fzero needs...", o: ["A table", "A plot", "A function and a starting point or bracket", "Two matrices"] },
+      { q: "fzero needs...", o: ["A table of x and y values", "A plot of the function", "A function and a start point or bracket", "A vector of polynomial coefficients and a tolerance"] },
       { q: "fzero(@(x) x.^2 - 4, -3) returns approximately...", o: ["2", "4", "-3", "-2"] },
     ],
   },
@@ -370,8 +370,8 @@ window.SKILLS = [
     canvas: [],
     todo: "M14: No Canvas item. Confirm students have the Statistics and Machine Learning Toolbox license. M15: No Canvas item. Pair it with the regression homework so it reaches Level 3.",
     check: [
-      { q: "[h, p] = ttest(x, 50) tests whether...", o: ["x has 50 elements", "The mean of x differs from 50", "x is normal", "The std is 50"] },
-      { q: "In MATLAB's ttest, h = 1 means...", o: ["Fail to reject the null", "An error occurred", "Reject the null at the chosen alpha", "The data are normal"] },
+      { q: "[h, p] = ttest(x, 50) tests whether...", o: ["x has 50 elements", "The mean of x differs from 50", "x is normal with mean 50", "The std of x is 50"] },
+      { q: "In MATLAB's ttest, h = 1 means...", o: ["Fail to reject the null at alpha", "The test had one error", "Reject the null at the chosen alpha", "The data passed a normality check"] },
       { q: "Which function compares the means of two independent samples?", o: ["ttest", "chi2gof", "polyfit", "ttest2"] },
     ],
   },
