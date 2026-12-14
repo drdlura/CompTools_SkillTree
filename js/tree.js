@@ -42,7 +42,7 @@ window.Tree = (function () {
   }
 
   const X = gx => 80 + gx * 100, Y = gy => 130 + gy * 100;
-  const W = X(12) + 70, H = Y(11) + 90;
+  const W = X(12) + 70, H = Y(Math.max(...window.SKILLS.map(s => s.pos[1]))) + 90;
 
   function curve(a, b) {
     const x1 = X(a.pos[0]), y1 = Y(a.pos[1]), x2 = X(b.pos[0]), y2 = Y(b.pos[1]);

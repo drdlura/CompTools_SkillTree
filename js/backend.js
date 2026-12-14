@@ -95,7 +95,7 @@ window.Backend = (function () {
         window.SKILLS.forEach(s => { if (s.week <= reach && rnd() > 0.2) p[s.id] = 1 + Math.floor(rnd() * 3); });
         db.progress[id] = p;
       });
-      db.progress["student"] = { E1: 3, E2: 2, E3: 2, E4: 1, E6: 1, D1: 2, D3: 1 };
+      db.progress["student"] = { X1: 3, X2: 2, X3: 1, C1: 2, C2: 1 };
       save(db); return db;
     }
     const tick = () => new Promise(r => setTimeout(r, 60));

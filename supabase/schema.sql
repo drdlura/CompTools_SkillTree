@@ -39,18 +39,21 @@ create table if not exists public.settings (
 );
 insert into public.settings (id) values (1) on conflict do nothing;
 
--- Question bank for the Level 1 checks: 20 questions per skill, WITH the correct answers.
+-- Question bank for the Level 1 checks: 20 or more questions per module, WITH the correct answers.
 -- Students can never read this table. Fill it with question-bank.sql (kept private, NOT in the
--- GitHub repository). q_num and answer count from 0; options is a JSON list of option texts.
+-- GitHub repository). skill_id is the module (X1, C4, P2...); lesson is the lesson inside it (E1, D5, M6...).
+-- q_num and answer count from 0; options is a JSON list of option texts.
 create table if not exists public.check_questions (
   skill_id text not null,
   q_num int not null,
+  lesson text not null default '',
   question text not null,
   options jsonb not null,
   answer int not null,
   explanation text not null default '',
   primary key (skill_id, q_num)
 );
+alter table public.check_questions add column if not exists lesson text not null default '';
 
 -- One row per check attempt: which 10 questions were drawn and the order their options were shown in.
 -- Written only by start_check / grade_check below.
@@ -94,8 +97,10 @@ begin
   return coalesce(ok, false);
 end; $$;
 
--- Level 1 checks. start_check draws 10 random questions from the skill's bank (options shuffled)
--- and returns them WITHOUT answers. grade_check grades that attempt on the server: 80% (8 of 10)
+-- Level 1 checks. start_check draws 10 random questions from the module's bank, spread evenly across
+-- its lessons (round-robin: one random question from each lesson, then a second from each, and so on),
+-- shuffles their order and options, and returns them WITHOUT answers.
+-- grade_check grades that attempt on the server: 80% (8 of 10)
 -- or better passes and awards Level 1. These are the only ways a student's progress can change.
 create or replace function public.start_check(p_skill text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -103,8 +108,11 @@ declare uid uuid := auth.uid(); picked int[]; ords jsonb := '[]'::jsonb; qs json
         sid uuid; r record; ord jsonb; shown jsonb;
 begin
   if uid is null then raise exception 'Please sign in first.'; end if;
-  select array_agg(q_num) into picked from (
-    select q_num from public.check_questions where skill_id = p_skill order by random() limit 10) t;
+  select array_agg(q_num order by random()) into picked from (
+    select q_num from (
+      select q_num, row_number() over (partition by lesson order by random()) as rn, random() as tb
+      from public.check_questions where skill_id = p_skill) x
+    order by rn, tb limit 10) t;
   if picked is null then raise exception 'This check has no questions yet. Please tell your instructor.'; end if;
   for r in select q.question, q.options from unnest(picked) with ordinality as u(n, pos)
            join public.check_questions q on q.skill_id = p_skill and q.q_num = u.n order by u.pos loop

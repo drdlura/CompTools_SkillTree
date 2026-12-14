@@ -159,7 +159,7 @@ ol.how { padding-left: 20px; } ol.how li { margin: 5px 0; }
 .goals summary { cursor: pointer; font-weight: 650; font-size: 14px; margin-top: 6px; }
 .bridge-note { background: #fff8e1; border: 1px solid #f2d27a; padding: 8px 12px; border-radius: 8px; font-size: 14px; margin: 10px 0; }
 .review-note { background: #fff1e6; border: 1px solid #fdba74; padding: 9px 12px; border-radius: 10px; font-size: 14px; margin: 10px 0; }
-.path { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 18px 0 4px; position: sticky; top: -18px; background: #fff; padding: 8px 0; z-index: 2; border-bottom: 1px solid var(--line); }
+.path { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 18px 0 4px; position: sticky; top: -18px; background: #fff; padding: 8px 0; z-index: 2; border-bottom: 1px solid var(--line); }
 .path a { text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 650; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .path a b { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #cfd4e1; display: grid; place-items: center; font-size: 12px; color: var(--muted); background: #fff; }
 .path a.done b { background: var(--bc); border-color: var(--bc); color: #fff; }
@@ -260,3 +260,19 @@ td.cell:hover { outline: 2px solid var(--accent); }
 .quiz-score.pass { background: #e7f6ec; color: #1b7a32; }
 .quiz-score.fail { background: #fff4e5; color: #8a4b00; }
 .quiz-score-num { font-size: 1.4em; }
+
+/* lessons inside a module */
+.lesson { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: #fff; }
+.lesson > summary { list-style: none; display: flex; gap: 10px; align-items: center; padding: 10px 12px; cursor: pointer; }
+.lesson > summary::-webkit-details-marker { display: none; }
+.lesson > summary::after { content: "▸"; margin-left: auto; color: var(--muted); transition: transform .15s; }
+.lesson[open] > summary::after { transform: rotate(90deg); }
+.lesson-n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #eef0f5; color: var(--muted); font-weight: 800; font-size: 12px; display: grid; place-items: center; }
+.lesson.done .lesson-n { background: var(--bc); color: #fff; }
+.lesson-title { display: flex; flex-direction: column; } .lesson-title small { color: var(--muted); font-size: 12px; }
+.lesson.optional { border-style: dashed; }
+.lesson-body { padding: 0 14px 12px; border-top: 1px solid var(--line); }
+.lesson-body h4 { margin: 12px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.lesson-goals { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+.more-videos { margin: 8px 0; font-size: 14px; } .more-videos > summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.activity.practice + .activity.practice { margin-top: 10px; }
