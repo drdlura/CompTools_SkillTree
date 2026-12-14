@@ -57,19 +57,25 @@
     window.Study.setUser(me.id || me.email);
     $("#auth").hidden = true; $("#app").hidden = false;
     renderTop(); home();
-    // deep link: index.html#E4 opens that skill (handy for links from Canvas modules)
-    const h = decodeURIComponent(location.hash.slice(1));
-    if (T.byId[h]) select(h);
+    // deep link: index.html#X3 opens that module (handy for links from Canvas modules). Old skill links such as #E11
+    // still work: they open the module that now holds that lesson.
+    const h = moduleFor(decodeURIComponent(location.hash.slice(1)));
+    if (h) select(h);
   }
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (me && T.byId[h]) select(h); });
+  function moduleFor(h) {
+    if (T.byId[h]) return h;
+    const m = window.SKILLS.find(s => s.lessons.includes(h) || (s.optional || []).includes(h));
+    return m && m.id;
+  }
+  window.addEventListener("hashchange", () => { const h = moduleFor(decodeURIComponent(location.hash.slice(1))); if (me && h) select(h); });
 
   function renderTop() {
     const sc = T.score(progress, { through_week: 15 });
-    const counts = [1, 2, 3].map(i => Object.values(progress).filter(v => v >= i).length);
+    const counts = [1, 2, 3].map(i => window.SKILLS.filter(s => (progress[s.id] || 0) >= i).length);
     const inFrame = window.self !== window.top;
     $("#top-right").innerHTML = `
       <div class="xp"><div class="xp-bar"><span style="width:${Math.round(sc.pct * 100)}%"></span></div>
-      <small>${counts[0]} learned · ${counts[1]} practiced · ${counts[2]} mastered of ${window.SKILLS.length}</small></div>
+      <small>${counts[0]} learned · ${counts[1]} practiced · ${counts[2]} mastered of ${window.SKILLS.length} modules</small></div>
       <button class="btn ghost" id="refs-btn">References</button>
       ${inFrame ? `<a class="btn ghost" href="${location.href}" target="_blank" rel="noopener">Open in new tab</a>` : ""}
       ${me.role === "instructor" ? `<a class="btn ghost" href="admin.html">Instructor</a>` : ""}
@@ -98,11 +104,11 @@
     setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 400); }, 3200);
   }
 
-  // Panel when no skill is open: what to do next, what to review, and progress by branch.
+  // Panel when no module is open: what to do next, what to review, and progress by branch.
   function home() {
     selected = null; draw();
     const nxt = T.suggestions(progress, 4), due = [...window.Study.reviewDue(progress)].map(id => T.byId[id]).filter(Boolean);
-    const card = s => `<button class="next-card" data-go="${s.id}" style="--bc:${T.BRANCH[s.branch].color}"><span class="nc-id">${s.id}</span><span><strong>${U.esc(T.shortName(s))}</strong><small>${T.BRANCH[s.branch].label} · Week ${s.week}${window.MEDIA && window.MEDIA[s.id] ? ` · ${window.MEDIA[s.id].watch[0].len} video` : ""}</small></span></button>`;
+    const card = s => `<button class="next-card" data-go="${s.id}" style="--bc:${T.BRANCH[s.branch].color}"><span class="nc-id">${s.id}</span><span><strong>${U.esc(T.shortName(s))}</strong><small>${T.BRANCH[s.branch].label} · Week ${s.week} · ${s.lessons.length} lesson${s.lessons.length > 1 ? "s" : ""}, ~${U.moduleMinutes(s)} min</small></span></button>`;
     const br = Object.entries(T.BRANCH).map(([b, v]) => {
       const all = window.SKILLS.filter(s => s.branch === b), c = i => all.filter(s => (progress[s.id] || 0) >= i).length;
       return `<div class="br-row"><span style="color:${v.color}">${v.label}</span><div class="br-bar">${[1, 2, 3].map(i => `<i class="l${i}" style="width:${(100 * c(i) / all.length).toFixed(1)}%"></i>`).join("")}</div><small>${c(1)}/${all.length}</small></div>`;
@@ -112,11 +118,11 @@
       <h2>${name ? `Welcome back, ${U.esc(name)}` : "Welcome"}</h2>
       ${due.length ? `<h3>↻ Review these</h3><p class="muted small">You learned these more than a week ago. A quick review now helps them stick.</p><div class="next-list">${due.slice(0, 3).map(card).join("")}</div>` : ""}
       <h3>Up next</h3>
-      ${nxt.length ? `<div class="next-list">${nxt.map(card).join("")}</div>` : `<p class="muted">Every open skill is at Level 1 or higher. Work toward Practice and Master next.</p>`}
+      ${nxt.length ? `<div class="next-list">${nxt.map(card).join("")}</div>` : `<p class="muted">Every open module is at Level 1 or higher. Work toward Practice and Master next.</p>`}
       <h3>Your progress</h3><div class="branches">${br}</div>
-      <h3>How each skill works</h3>
-      <ol class="how"><li><b>Watch</b> a short video with two questions to look for.</li><li><b>Try it</b> with a 10 to 20 minute hands-on activity.</li><li><b>Check</b> with 10 questions to earn Level 1 (8 of 10 to pass, unlimited retakes).</li><li><b>Practice</b> to earn Level 2, then <b>apply</b> it on an engineering problem for Level 3.</li></ol>
-      <p class="muted small">Bridge skills (dashed gold ring) join the Excel and MATLAB sides. Click any skill on the tree, even a locked one, to read ahead.</p>
+      <h3>How each module works</h3>
+      <ol class="how"><li>Work through its <b>lessons</b>: each is a short video with questions to look for, then a 10 to 20 minute hands-on activity.</li><li><b>Check</b> with 10 questions from across the lessons to earn Level 1 (8 of 10 to pass, unlimited retakes).</li><li><b>Practice</b> to earn Level 2, then <b>apply</b> it on an engineering problem for Level 3.</li></ol>
+      <p class="muted small">Bridge modules (dashed gold ring) join the Excel and MATLAB sides. Click any module on the tree, even a locked one, to read ahead.</p>
     </div>`;
     $("#panel").querySelectorAll("[data-go]").forEach(b => b.onclick = () => select(b.dataset.go));
   }

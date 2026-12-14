@@ -1,4 +1,4 @@
-// Videos and hands-on activities for every skill, keyed by skill id.
+// Videos and hands-on activities for every lesson, keyed by lesson id (each module in js/skills.js lists its lessons).
 // Kept apart from js/skills.js so lesson media can change without touching skill content or the knowledge checks.
 //
 // watch:     lesson videos (the first one is the main lesson). Short videos first, per Guo, Kim & Rubin (2014).

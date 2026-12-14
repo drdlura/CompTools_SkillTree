@@ -57,7 +57,7 @@
 
     const rows = students.map(s => {
       const p = prog[s.id] || {}, r = sc(s.id);
-      const c = i => Object.values(p).filter(v => v >= i).length;
+      const c = i => window.SKILLS.filter(sk => (p[sk.id] || 0) >= i).length;
       return `<tr><td><button class="link" data-open="${s.id}">${esc(s.full_name || s.email)}</button></td><td>${esc(s.section || "")}</td>
         <td>${c(1)}</td><td>${c(2)}</td><td>${c(3)}</td>
         <td><div class="minibar"><span style="width:${pct(r.pct)}"></span></div> ${pct(r.pct)}</td></tr>`;
@@ -84,7 +84,7 @@
     $("#grid").innerHTML = `<table class="heat">${head}${body}</table>`;
     $("#grid").querySelectorAll("td.cell").forEach(td => td.onclick = async () => {
       const u = td.dataset.u, s = td.dataset.s, L = (((prog[u] || {})[s] || 0) + 1) % 4;
-      if (L === 3 && !T.bridgeReady(T.byId[s], prog[u] || {}) && !confirm(`${s} is a bridge skill and this student does not have both sides at Level 2. Award Level 3 anyway?`)) return;
+      if (L === 3 && !T.bridgeReady(T.byId[s], prog[u] || {}) && !confirm(`${s} is a bridge module and this student does not have both sides at Level 2. Award Level 3 anyway?`)) return;
       await B.setLevel(u, s, L, "set in skill grid");
       (prog[u] = prog[u] || {})[s] = L;
       td.className = `cell lv${L}`; td.textContent = L || "";
@@ -122,7 +122,7 @@
     U.bindDetail(panel);
     panel.querySelectorAll("[data-l]").forEach(b => b.onclick = async () => {
       const nl = Number(b.dataset.l);
-      if (nl === 3 && !T.bridgeReady(s, p) && !confirm("This bridge skill does not have both Excel and MATLAB sides at Level 2. Award Level 3 anyway?")) return;
+      if (nl === 3 && !T.bridgeReady(s, p) && !confirm("This bridge module does not have both Excel and MATLAB sides at Level 2. Award Level 3 anyway?")) return;
       await B.setLevel(uid, sid, nl, $("#lvl-note").value);
       (prog[uid] = prog[uid] || {})[sid] = nl;
       showSkill(uid, sid); renderOverview(); renderGrid();
@@ -178,7 +178,7 @@
   }
   function ruleText() {
     const inScope = window.SKILLS.filter(s => s.week <= Number($("#wk").value || 15)).length;
-    $("#rule-text").textContent = `${inScope} skills count. A student earns ${$("#p1").value}/${$("#p2").value}/${$("#p3").value} points for Level 1/2/3 on each; the grade is earned ÷ (${inScope} × ${$("#p3").value}) × ${$("#worth").value}.`;
+    $("#rule-text").textContent = `${inScope} modules count. A student earns ${$("#p1").value}/${$("#p2").value}/${$("#p3").value} points for Level 1/2/3 on each; the grade is earned ÷ (${inScope} × ${$("#p3").value}) × ${$("#worth").value}.`;
   }
   ["#p1", "#p2", "#p3", "#wk", "#worth"].forEach(s => $(s).addEventListener("input", ruleText));
   $("#save-rule").onclick = async () => {
@@ -262,8 +262,9 @@
 
   // ---------- content to-do ----------
   function renderTodo() {
-    const rows = window.SKILLS.filter(s => s.todo || !s.video || s.added).map(s => `<tr><td>${s.id}${s.added ? " <span class='chip'>NEW</span>" : ""}</td><td>${esc(s.name)}</td><td>${s.video ? "✓" : "Needs video"}</td><td>${esc(s.todo || "")}</td></tr>`).join("");
-    $("#todo").innerHTML = `<table class="data"><thead><tr><th>Skill</th><th>Name</th><th>Video</th><th>Open item</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const hasVideos = s => s.lessons.every(id => window.MEDIA && window.MEDIA[id] && window.MEDIA[id].watch && window.MEDIA[id].watch.length);
+    const rows = window.SKILLS.filter(s => s.todo || !hasVideos(s) || s.added).map(s => `<tr><td>${s.id}${s.added ? " <span class='chip'>NEW</span>" : ""}</td><td>${esc(s.name)}</td><td>${hasVideos(s) ? "✓" : "Needs video"}</td><td>${esc(s.todo || "")}</td></tr>`).join("");
+    $("#todo").innerHTML = `<table class="data"><thead><tr><th>Module</th><th>Name</th><th>Video</th><th>Open item</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   const as = new URLSearchParams(location.search).get("as");

@@ -25,7 +25,7 @@ You then embed the site in a Canvas page. Until you finish setup, the site runs 
 
 1. Create a free account at [supabase.com](https://supabase.com) and click **New project**. Pick a region near you and save the database password somewhere safe.
 2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**. This creates the tables, the security rules and the class-code check.
-   Then open a second new query, paste the whole of **`question-bank.sql`** and click **Run**. That file holds the Level 1 question bank (20 questions per skill, with answers and short explanations). It is kept **out of the GitHub repository** on purpose (it's in the private project files), so students can't read the answers from the website. Each time a student starts a check, Supabase picks 10 of the 20 questions at random and shuffles the options; it grades the answers, and 8 of 10 (80%) earns Level 1.
+   Then open a second new query, paste the whole of **`question-bank.sql`** and click **Run**. That file holds the Level 1 question bank (20 to 97 questions per module, with answers and short explanations). It is kept **out of the GitHub repository** on purpose (it's in the private project files), so students can't read the answers from the website. Each time a student starts a check, Supabase picks 10 questions at random, spread evenly across the module's lessons, and shuffles the options; it grades the answers, and 8 of 10 (80%) earns Level 1.
 3. Go to **Authentication → Sign In / Providers → Email**:
    - If **you** will create student accounts from the admin page, turn **Confirm email off**. Otherwise new accounts can't sign in until they click an email link.
    - If students will sign up themselves, you can leave it on.
@@ -54,7 +54,7 @@ GitHub Pages sites can be up to 1 GB with a soft bandwidth limit of 100 GB per m
 
 **To update content later**, edit `js/skills.js` on GitHub (click the file, then the pencil icon) and commit. The site updates in a minute or two.
 
-**Changing a Level 1 check question.** The full bank lives in the private project files under `skill-tree-private/question-bank/` (one text file each for Excel, Data Science and MATLAB). Each question is a `Q:` line, the correct option starts with `*`, wrong options start with `-`, and `W:` is the explanation students see if they miss it. After editing, ask Claude to rebuild `question-bank.sql` (or run `python3 tools/build_question_bank.py <question-bank folder> > question-bank.sql`), then paste it into the Supabase SQL Editor and click **Run**. Rerunning it replaces the bank and does not touch students' levels or scores. You can also fix a single question directly in Supabase **Table Editor → check_questions**. The few questions under `check:` in `js/skills.js` are only samples for the offline demo.
+**Changing a Level 1 check question.** The full bank lives in the private project files under `skill-tree-private/question-bank/` (one text file each for Excel, Data Science and MATLAB). Each block starts with a `## X1 E1` line: the module, then the lesson. Each question is a `Q:` line, the correct option starts with `*`, wrong options start with `-`, and `W:` is the explanation students see if they miss it. After editing, ask Claude to rebuild `question-bank.sql` (or run `python3 tools/build_question_bank.py <question-bank folder> > question-bank.sql`), then paste it into the Supabase SQL Editor and click **Run**. Rerunning it replaces the bank and does not touch students' levels or scores. You can also fix a single question directly in Supabase **Table Editor → check_questions**. The few questions under `check:` in `js/skills.js` are only samples for the offline demo.
 
 ## Step 3: Make yourself the instructor (5 minutes)
 
@@ -100,7 +100,7 @@ Canvas embeds only HTTPS pages, which GitHub Pages provides ([how to embed an if
 
 3. Save, then add the page to your **Modules** and, if you like, to the course navigation.
 
-**Link to one skill** from any module page by adding `#` and the skill ID, for example `.../CompTools_SkillTree/#E11` opens the Lookups skill.
+**Link to one module** from any Canvas page by adding `#` and the module ID, for example `.../CompTools_SkillTree/#X3` opens Tables and Lookups. Old links to the 50-skill tree such as `#E11` still work: they open the module that now holds that lesson.
 
 **If a student's login won't stay signed in inside Canvas**, their browser is blocking storage for embedded sites (common in Safari or with strict privacy settings). The **Open in new tab** link always works, and the site also shows that button when it is embedded.
 
@@ -112,9 +112,19 @@ On the admin page, **Grades and Canvas**:
 2. In Canvas, **Grades → Export → Export Entire Gradebook**. Load that CSV on the admin page.
 3. Click **Download Canvas import file**, then in Canvas **Grades → Import** that file. The first time, choose **A new assignment** for the Skill Tree column and enter its points. After that, match it to the existing column. Canvas's required columns and import steps are in the [Canvas guide](https://community.canvaslms.com/docs/DOC-12786). Canvas can't create a new assignment from an import when multiple grading periods are on. In that case, create the "Skill Tree" assignment in Canvas first and export again.
 
-**Pulling quiz scores back into the tree.** The same gradebook file can raise students' levels automatically. Students at or above your threshold (default 80%) on a mapped Canvas quiz get Level 2 on that quiz's skills. If you tick the box, mapped homework and in-class items award Level 3. Preview the changes before applying them. Levels are only ever raised.
+**Pulling quiz scores back into the tree.** The same gradebook file can raise students' levels automatically. Students at or above your threshold (default 80%) on a mapped Canvas quiz get Level 2 on that quiz's modules. If you tick the box, mapped homework and in-class items award Level 3. Preview the changes before applying them. Levels are only ever raised.
 
-The quiz-to-skill mapping lives in `js/skills.js` (`canvas:` on each skill). Item names must match your Canvas assignment names, without the `(123456)` ID that Canvas adds.
+The quiz-to-module mapping lives in `js/skills.js` (`canvas:` on each module). Item names must match your Canvas assignment names, without the `(123456)` ID that Canvas adds.
+
+## Updating from the 50-skill tree to the 24 modules (December 2026)
+
+The tree was consolidated from 50 skills to 24 modules so it fits 28 class meetings. If your Supabase database was set up with the 50-skill version, update it once, in this order, in **SQL Editor**:
+
+1. Run **`supabase/migrate-24-modules.sql`**. It adds the lesson column, installs the balanced question draw, backs up all progress to a table called `progress_backup_50`, and carries each student's levels over to the new modules (the lowest level across the old skills that merged).
+2. Run the new **`question-bank.sql`** from the private project files. It replaces the whole bank.
+3. Merge the pull request so the site shows the new tree.
+
+**Reverting.** The 50-skill site is saved as the git tag `skilltree-50-skills` and as a zip in the project files (`skill-tree-backup-50-skills/`), together with the original question bank. To go back: restore the site files from that tag, run the backup's `question-bank.sql` as it is (the new lesson column fills in by itself, and the balanced draw then behaves like the old random draw), and copy the old levels back with `insert into public.progress select * from public.progress_backup_50 on conflict (user_id, skill_id) do nothing;`.
 
 ---
 
@@ -124,13 +134,16 @@ The quiz-to-skill mapping lives in `js/skills.js` (`canvas:` on each skill). Ite
 | --- | --- |
 | `index.html` | Student skill tree |
 | `admin.html` | Instructor dashboard |
-| `js/skills.js` | **All course content**: skills, prerequisites, bridges, Canvas mapping, sample Level 1 questions for the demo (the real bank is in Supabase), placeholders |
+| `js/skills.js` | **The 24 modules**: lessons, prerequisites, bridges, Canvas mapping, class meeting, sample Level 1 questions for the demo (the real bank is in Supabase), placeholders |
+| `js/lessons.js` | Text of each lesson inside a module (the 50 skills of the original tree) |
+| `js/media.js` | Videos, Try-it activities and practice tasks for each lesson |
 | `js/sources.js` | Bibliography. Every resource link points to an entry here |
 | `js/config.js` | Supabase URL and key, course name |
 | `js/tree.js`, `js/ui.js`, `js/app.js`, `js/admin.js`, `js/backend.js` | Site code |
 | `css/style.css` | Look and feel |
 | `supabase/schema.sql` | Database tables and security rules |
+| `supabase/migrate-24-modules.sql` | One-time update of an existing database from the 50-skill tree to the 24 modules |
 
-**Adding a lesson video:** in `js/skills.js`, add `video: "https://www.youtube.com/embed/VIDEO_ID",` to a skill. Use the *embed* link, not the watch link.
+**Adding or swapping a lesson video:** in `js/media.js`, find the lesson (for example `E7`) and change the YouTube id in its `watch` list. The first video of each lesson is the core one; the rest show under "Go deeper".
 
 **Later upgrade (optional):** your Canvas administrator can install the site as an LTI 1.3 tool. That would give single sign-on with Canvas accounts and direct grade passback instead of CSV import. It requires IT involvement and server-side code, so it's a good phase-two project once the content is settled.
