@@ -100,7 +100,7 @@ window.UI = (function () {
           <div id="check-slot"></div></section>
         <section class="step" id="step-practice">${stepHead(2, "Practice · Level 2, 2 points", pr ? `An engineering problem with your own data. About ${pr.mins} minutes and a one-page PDF report.` : "", L >= 2)}
           <div id="practice-slot">${pr ? practicePrompt(s, pr, opts) : `<p class="muted">The practice for this module is coming soon.</p>`}</div></section>
-        <section class="step" id="step-master">${stepHead(3, "Master · Level 3, 1 point", "A harder 10-question test that checks what you kept. Opens after your practice is reviewed.", L >= 3)}
+        <section class="step" id="step-master">${stepHead(3, "Master · Level 3, 1 point", "A harder 10-question test that checks what you kept. Opens after your practice is approved.", L >= 3)}
           <div id="mastery-slot"></div></section>
         ${todo}
 
@@ -148,7 +148,7 @@ window.UI = (function () {
     let head = "";
     if (last && last.status === "approved") head = `<div class="status-box ok"><strong>✓ Approved${last.reviewed_at ? ` on ${fmtDate(last.reviewed_at)}` : ""}.</strong> Level 2 earned. ${fb(last)}</div>`;
     else if (last && last.status === "pending") head = `<div class="status-box wait"><strong>Submitted ${fmtDate(last.submitted_at)}, waiting for review.</strong> Your instructor or TA reviews reports every week. You can replace the file until then.</div>`;
-    else if (last && last.status === "returned") head = `<div class="status-box back"><strong>Returned for a redo${last.reviewed_at ? ` on ${fmtDate(last.reviewed_at)}` : ""}.</strong> Fix the points below and submit again. The mastery test is open now.${fb(last)}</div>`;
+    else if (last && last.status === "returned") head = `<div class="status-box back"><strong>Returned for a redo${last.reviewed_at ? ` on ${fmtDate(last.reviewed_at)}` : ""}.</strong> Fix the points below and submit again. The mastery test opens once your report is approved.${fb(last)}</div>`;
     const canSubmit = L >= 1 && !(last && last.status === "approved");
     const form = canSubmit ? `
       <form class="upload-form">
@@ -174,7 +174,7 @@ window.UI = (function () {
   // ---------- Mastery test (Level 3) ----------
   // ctx: { level, subs, tests (this module's mastery sessions, newest first), start(), answer(session, choice), onDone(result) }
   function masteryBox(slot, s, ctx) {
-    const reviewed = (ctx.subs || []).some(x => x.status !== "pending");
+    const approved = (ctx.subs || []).some(x => x.status === "approved");
     const tests = ctx.tests || [];
     const lessonName = id => ((window.LESSONS || {})[id] || {}).name || id;
     let timer = null;
@@ -184,7 +184,7 @@ window.UI = (function () {
       clearInterval(timer);
       const passed = tests.find(t => t.passed), unfinished = tests.find(t => !t.finished_at);
       const wait = tests.map(t => t.cooldown_until).filter(Boolean).sort().pop();
-      if (!reviewed) { slot.innerHTML = `<div class="locked-note">🔒 Opens after your practice report has been reviewed. This short delay is on purpose: testing yourself a few days after practice is what makes it stick.</div>`; return; }
+      if (!approved) { slot.innerHTML = `<div class="locked-note">🔒 Opens after your practice report has been approved. This short delay is on purpose: testing yourself a few days after practice is what makes it stick.</div>`; return; }
       const cool = wait && new Date(wait) > new Date();
       slot.innerHTML = `
         <section class="quiz quiz-intro mastery"><h3>Mastery test ${passed ? "<span class='chip ok'>Passed</span>" : ""}</h3>

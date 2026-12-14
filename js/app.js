@@ -121,7 +121,7 @@
       ${nxt.length ? `<div class="next-list">${nxt.map(card).join("")}</div>` : `<p class="muted">Every open module is at Level 1 or higher. Work toward Practice and Master next.</p>`}
       <h3>Your progress</h3><div class="branches">${br}</div>
       <h3>How each module works</h3>
-      <ol class="how"><li><b>Learn</b> (1 point): work through the lessons (videos and activities are optional help), then pass the 10-question check with 8 of 10.</li><li><b>Practice</b> (2 points): solve an engineering problem with your own data and submit a one-page PDF report. Your instructor or TA approves it or returns it with feedback.</li><li><b>Master</b> (1 point): once your report is reviewed, pass a harder 10-question test with 9 of 10.</li></ol>
+      <ol class="how"><li><b>Learn</b> (1 point): work through the lessons (videos and activities are optional help), then pass the 10-question check with 8 of 10.</li><li><b>Practice</b> (2 points): solve an engineering problem with your own data and submit a one-page PDF report. Your instructor or TA approves it or returns it with feedback.</li><li><b>Master</b> (1 point): once your report is approved, pass a harder 10-question test with 9 of 10.</li></ol>
       <p class="muted small">Bridge modules (dashed gold ring) join the Excel and MATLAB sides. Click any module on the tree, even a locked one, to read ahead.</p>
     </div>`;
     $("#panel").querySelectorAll("[data-go]").forEach(b => b.onclick = () => select(b.dataset.go));

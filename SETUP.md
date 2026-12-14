@@ -126,7 +126,7 @@ The tree was consolidated from 50 skills to 24 modules so it fits 28 class meeti
 
 ## Practice reports, grading queue and mastery tests (December 2026)
 
-Each module now has three levels: **Learn** (lessons + 10-question check, 8 of 10, 1 point), **Practice** (a one-page PDF report on an engineering problem with the student's own data, approved by staff, 2 points) and **Master** (a harder 10-question test, one question at a time, 9 of 10, opens once the practice has been reviewed, 1 point). Run these once, in this order, in **Supabase > SQL Editor**:
+Each module now has three levels: **Learn** (lessons + 10-question check, 8 of 10, 1 point), **Practice** (a one-page PDF report on an engineering problem with the student's own data, approved by staff, 2 points) and **Master** (a harder 10-question test, one question at a time, 9 of 10, opens once the practice has been approved, 1 point). Run these once, in this order, in **Supabase > SQL Editor**:
 
 1. If you haven't yet: the 24-module update above (`migrate-24-modules.sql`, then the private `question-bank.sql`).
 2. Run **`supabase/practice-mastery.sql`**. It adds the TA role, the practice and feedback tables, the mastery tables and functions, the grade setting, and a private storage bucket called `practice` for the PDFs (5 MB each, PDF only). Check that **Storage** now lists a bucket named `practice`.

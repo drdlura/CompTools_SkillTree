@@ -188,8 +188,8 @@ declare uid uuid := auth.uid(); s public.mastery_sessions; picked int[]; ords js
         wait timestamptz;
 begin
   if uid is null then raise exception 'Please sign in first.'; end if;
-  if not exists (select 1 from public.practice_submissions where user_id = uid and skill_id = p_skill and status in ('approved', 'returned')) then
-    raise exception 'The mastery test opens after your practice report has been reviewed.';
+  if not exists (select 1 from public.practice_submissions where user_id = uid and skill_id = p_skill and status = 'approved') then
+    raise exception 'The mastery test opens after your practice report has been approved.';
   end if;
   -- An unfinished test is resumed at the same question, so starting over can't skip a hard question.
   select * into s from public.mastery_sessions where user_id = uid and skill_id = p_skill and finished_at is null

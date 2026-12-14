@@ -226,7 +226,7 @@ window.Backend = (function () {
       // Demo mastery test: the module's sample questions, one at a time. Every answer counts as right.
       async startMastery(skillId) {
         const db = load(), uid = db.session;
-        if (!db.subs.some(x => x.user_id === uid && x.skill_id === skillId && x.status !== "pending")) throw new Error("The mastery test opens after your practice report has been reviewed.");
+        if (!db.subs.some(x => x.user_id === uid && x.skill_id === skillId && x.status === "approved")) throw new Error("The mastery test opens after your practice report has been approved.");
         const wait = db.mastery.filter(x => x.user_id === uid && x.skill_id === skillId).map(x => x.cooldown_until).filter(Boolean).sort().pop();
         if (wait && new Date(wait) > new Date()) return { wait_until: wait };
         const s = window.SKILLS.find(x => x.id === skillId) || {}, qs = s.check || [];

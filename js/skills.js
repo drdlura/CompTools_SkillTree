@@ -14,7 +14,7 @@ window.LEVELS = [
   { n: 0, name: "Not started" },
   { n: 1, name: "Learn", how: "Work through the lessons and pass the 10-question check with 80% (8 of 10). Each try draws a new set, spread across the module's lessons. 1 point." },
   { n: 2, name: "Practice", how: "Submit a one-page PDF report on the module's engineering problem (js/practice.js). Approved by the instructor or a TA in the grading queue. 2 points." },
-  { n: 3, name: "Master", how: "After the practice is reviewed, pass a harder 10-question test with 9 of 10. Retakes wait 10 minutes per wrong answer. Awarded once the practice is approved. 1 point." },
+  { n: 3, name: "Master", how: "After the practice is approved, pass a harder 10-question test with 9 of 10. Retakes wait 10 minutes per wrong answer. 1 point." },
 ];
 
 window.SKILLS = [
