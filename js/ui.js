@@ -109,7 +109,7 @@ window.UI = (function () {
           <p><span class="muted">Unlocks after:</span> ${needs}${s.needLevel ? ` <span class="muted">(at Level ${s.needLevel})</span>` : ""}</p>
           ${unlocks.length ? `<p><span class="muted">Opens up:</span> ${unlocks.map(u => `<a class="chip link-chip" href="#${u.id}">${u.id} ${esc(T.shortName(u))}</a>`).join(" ")}</p>` : ""}
         </section>
-        <footer class="ai-disclosure">${esc(info.note || "")} Last updated: ${esc(fmtDate((info.updated || "") + "T12:00:00"))}.</footer>
+        <footer class="ai-disclosure">${esc(info.note || "")}<br>Last updated: ${esc(fmtDate((info.updated || "") + "T12:00:00"))}.</footer>
       </div>`;
   }
 

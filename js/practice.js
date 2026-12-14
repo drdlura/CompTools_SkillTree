@@ -18,7 +18,7 @@
 
 window.CONTENT_INFO = {
   updated: "2026-12-14",
-  note: "AI use: Drafted with help from Claude (Anthropic), model Claude Opus 5.5, then reviewed and edited by the course instructors, who are responsible for the content.",
+  note: "AI use: Drafted with help from Anthropic's Claude Opus 5.5, then reviewed and edited by the course instructors, who are responsible for the content.",
 };
 
 window.AI_GUIDANCE = {
