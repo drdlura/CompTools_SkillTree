@@ -108,11 +108,11 @@ Canvas embeds only HTTPS pages, which GitHub Pages provides ([how to embed an if
 
 On the admin page, **Grades and Canvas**:
 
-1. Set the grading rule: points per level (default Learn 1, Practice 2, Master 1), the total the grade is out of, and what the Canvas assignment is worth.
+1. Set the grading rule: points per level (default Learn 1, Practice 2, Master 1), the two totals (Learn & Mastery, Practice; default 48 each), and what each Canvas assignment is worth.
 2. In Canvas, **Grades → Export → Export Entire Gradebook**. Load that CSV on the admin page.
-3. Click **Download Canvas import file**, then in Canvas **Grades → Import** that file. The first time, choose **A new assignment** for the Skill Tree column and enter its points. After that, match it to the existing column. Canvas's required columns and import steps are in the [Canvas guide](https://community.canvaslms.com/docs/DOC-12786). Canvas can't create a new assignment from an import when multiple grading periods are on. In that case, create the "Skill Tree" assignment in Canvas first and export again.
+3. Click **Download Canvas import file**, then in Canvas **Grades → Import** that file. The first time, choose **A new assignment** for each of the two Skill Tree columns (Learn & Mastery, Practice) and enter its points. After that, match them to the existing columns. Put each in its own 20% assignment group. Canvas's required columns and import steps are in the [Canvas guide](https://community.canvaslms.com/docs/DOC-12786). Canvas can't create a new assignment from an import when multiple grading periods are on. In that case, create the two Skill Tree assignments in Canvas first and export again.
 
-Every other week is plenty: levels change only inside the skill tree, so Canvas just needs the latest overall score.
+Every other week is plenty: levels change only inside the skill tree, so Canvas just needs the latest two scores.
 
 ## Updating from the 50-skill tree to the 24 modules (December 2026)
 
@@ -137,7 +137,7 @@ Each module now has three levels: **Learn** (lessons + 10-question check, 8 of 1
 
 **Grading queue.** Admin page, first tab. Pick a report: the PDF shows on the left; on the right are the student's own data, the expected answers, their AI-use statement and the PDF's file details. Click any number of feedback buttons (each module has its own list; "Great Work!" is shared). A typed comment is saved as a new button. **Approve** awards Level 2 (with "Great Work!" if you picked nothing). **Return for redo** needs at least one comment. The next report opens by itself.
 
-**Grade.** Grades and Canvas tab: points per level (1, 2, 1) and "Grade out of" (default 96 = 24 modules × 4; use 90 or 100 as you decide). The Canvas import file carries one overall Skill Tree score.
+**Grade.** Grades and Canvas tab: points per level (1, 2, 1) and two totals, "Learn & Mastery out of" and "Practice out of" (default 48 each = 24 modules × 2; lower them if you want a cushion). The Canvas import file carries two columns, "Skill Tree: Learn & Mastery" and "Skill Tree: Practice". In Canvas, make one assignment for each and put each in its own 20% assignment group.
 
 **Storage.** The free Supabase plan includes 1 GB of file storage, which is roughly 1,000 to 3,000 small PDFs. Watch **Settings > Usage**. If you get close, the Pro plan ($25/month) includes 100 GB ([Supabase pricing](https://supabase.com/pricing)). Free projects also pause after a week with no activity, which won't happen during the semester.
 

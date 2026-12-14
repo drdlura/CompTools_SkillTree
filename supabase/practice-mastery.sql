@@ -9,7 +9,8 @@
 --   * Mastery tests: 10 harder questions from a separate bank, one at a time, no going back. Opens once the
 --     module's practice report has been reviewed. Pass = 9 of 10. Unlimited retakes, but each attempt starts a
 --     cooldown of 10 minutes per wrong answer. Passing awards Level 3 once the practice is approved.
---   * Grade scale Learn 1 + Practice 2 + Master 1 (points stored as totals per level: 1, 3, 4) and a grade total.
+--   * Grade scale Learn 1 + Practice 2 + Master 1 (points stored as totals per level: 1, 3, 4), reported to Canvas
+--     as two grades: Learn + Master, and Practice.
 
 begin;
 
@@ -43,7 +44,9 @@ begin
 end; $$;
 
 -- ---------- Grade scale ----------
-alter table public.settings add column if not exists grade_total numeric not null default 96;
+-- Two Canvas grades: Learn + Master points out of grade_totals.lm, Practice points out of grade_totals.practice
+-- (24 modules: 48 each by default; lower a total during the semester if fewer modules should count).
+alter table public.settings add column if not exists grade_totals jsonb not null default '{"lm":48,"practice":48}';
 -- points[n] = total points a module is worth at Level n. Learn 1 + Practice 2 + Master 1 = 1, 3, 4.
 update public.settings set points = '{"1":1,"2":3,"3":4}'::jsonb where points = '{"1":1,"2":2,"3":3}'::jsonb;
 alter table public.settings alter column points set default '{"1":1,"2":3,"3":4}'::jsonb;

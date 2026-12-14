@@ -107,8 +107,9 @@
         <label>Learn (Level 1) points <input type="number" id="p1" min="0" step="0.5"></label>
         <label>Practice (Level 2) points <input type="number" id="p2" min="0" step="0.5"></label>
         <label>Master (Level 3) points <input type="number" id="p3" min="0" step="0.5"></label>
-        <label>Grade out of (total points) <input type="number" id="total" min="1" step="1"></label>
-        <label>Canvas assignment worth <input type="number" id="worth" value="100" min="1"></label>
+        <label>Learn + Master out of <input type="number" id="total-lm" min="1" step="1"></label>
+        <label>Practice out of <input type="number" id="total-pr" min="1" step="1"></label>
+        <label>Each Canvas assignment worth <input type="number" id="worth" value="100" min="1"></label>
       </div>
       <p class="muted" id="rule-text"></p>
       <button class="btn" id="save-rule">Save rule</button>
@@ -118,10 +119,10 @@
       <ol>
         <li>In Canvas, open <strong>Grades → Export → Export Entire Gradebook</strong> and save the CSV.</li>
         <li>Load that file here. The page matches students by Canvas login (SIS Login ID) or name.</li>
-        <li>Download the import file, then in Canvas use <strong>Grades → Import</strong>. Choose "A new assignment" the first time, or match an existing "Skill Tree" assignment.</li>
+        <li>Download the import file, then in Canvas use <strong>Grades → Import</strong>. The file has two columns, "Skill Tree: Learn &amp; Mastery" and "Skill Tree: Practice". The first time, create them as new assignments (or match existing ones), and put each in its own 20% assignment group.</li>
       </ol>
       <label class="inline">Canvas gradebook CSV <input type="file" id="gb-file" accept=".csv"></label>
-      <label class="inline">Assignment column name <input id="assign-name" value="Skill Tree"></label>
+      <label class="inline">Assignment name prefix <input id="assign-name" value="Skill Tree"></label>
       <div id="gb-preview"></div>
       <button class="btn primary" id="export-canvas" disabled>Download Canvas import file</button>
       <button class="btn" id="export-plain">Download plain score list</button>

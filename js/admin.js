@@ -33,7 +33,8 @@
 
   async function reload() {
     [students, prog, settings] = await Promise.all([B.students(), B.allProgress(), me.role === "instructor" ? B.settings() : Promise.resolve(null)]);
-    settings = settings || { points: { 1: 1, 2: 3, 3: 4 }, grade_total: 96, through_week: 15, join_code: "" };
+    settings = settings || { points: { 1: 1, 2: 3, 3: 4 }, grade_totals: { lm: 48, practice: 48 }, through_week: 15, join_code: "" };
+    settings.grade_totals = settings.grade_totals || { lm: 48, practice: 48 };
     settings.points = settings.points || { 1: 1, 2: 3, 3: 4 };
     renderAll();
     window.Grading.init({ students, me, onChange: async () => { prog = await B.allProgress(); renderOverview(); renderGrid(); } });
@@ -56,7 +57,7 @@
     const avg = students.reduce((a, s) => a + sc(s.id).pct, 0) / n;
     const lv = i => students.reduce((a, s) => a + Object.values(prog[s.id] || {}).filter(v => v >= i).length, 0);
     $("#stats").innerHTML = [
-      ["Students", students.length], ["Average score", pct(avg)],
+      ["Students", students.length], ["Average grade", pct(avg)],
       ["Modules learned", lv(1)], ["Practiced", lv(2)], ["Mastered", lv(3)],
     ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
 
@@ -65,9 +66,9 @@
       const c = i => window.SKILLS.filter(sk => (p[sk.id] || 0) >= i).length;
       return `<tr><td><button class="link" data-open="${s.id}">${esc(s.full_name || s.email)}</button></td><td>${esc(s.section || "")}</td>
         <td>${c(1)}</td><td>${c(2)}</td><td>${c(3)}</td>
-        <td><div class="minibar"><span style="width:${pct(r.pct)}"></span></div> ${r.earned} · ${pct(r.pct)}</td></tr>`;
+        <td>${r.lm} / ${r.lmTotal} · ${pct(r.lmPct)}</td><td>${r.pr} / ${r.prTotal} · ${pct(r.prPct)}</td></tr>`;
     }).join("");
-    $("#overview-table").innerHTML = `<table class="data"><thead><tr><th>Student</th><th>Section</th><th>Learn</th><th>Practice</th><th>Master</th><th>Grade (points out of ${settings.grade_total || "all modules"})</th></tr></thead><tbody>${rows || "<tr><td colspan=6 class='muted'>No students yet. Add them under Roster and accounts.</td></tr>"}</tbody></table>`;
+    $("#overview-table").innerHTML = `<table class="data"><thead><tr><th>Student</th><th>Section</th><th>Learn</th><th>Practice</th><th>Master</th><th>Learn + Master</th><th>Practice</th></tr></thead><tbody>${rows || "<tr><td colspan=7 class='muted'>No students yet. Add them under Roster and accounts.</td></tr>"}</tbody></table>`;
     $("#overview-table").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openStudent(b.dataset.open));
 
     const stuck = window.SKILLS.map(sk => {
@@ -113,7 +114,7 @@
   function drawStudent(selected) {
     const id = $("#student-pick").value; if (!id) return;
     const p = prog[id] || {}, r = sc(id);
-    $("#student-score").textContent = `${r.earned} of ${r.possible} points (${pct(r.pct)})`;
+    $("#student-score").textContent = `Learn + Master ${r.lm} of ${r.lmTotal} (${pct(r.lmPct)}) · Practice ${r.pr} of ${r.prTotal} (${pct(r.prPct)})`;
     T.render($("#student-tree"), p, { selected, onSelect: sid => showSkill(id, sid) });
   }
   function showSkill(uid, sid) {
@@ -189,17 +190,18 @@
   function renderGradesForm() {
     const p = settings.points;
     $("#p1").value = p[1]; $("#p2").value = p[2] - p[1]; $("#p3").value = p[3] - p[2];
-    $("#total").value = settings.grade_total || "";
+    $("#total-lm").value = settings.grade_totals.lm || ""; $("#total-pr").value = settings.grade_totals.practice || "";
     ruleText();
   }
   function ruleText() {
     const per = Number($("#p1").value) + Number($("#p2").value) + Number($("#p3").value), n = window.SKILLS.length;
-    $("#rule-text").textContent = `Each module is worth ${per} points (Learn ${$("#p1").value} + Practice ${$("#p2").value} + Master ${$("#p3").value}), so ${n} modules offer ${per * n} points. The grade is points earned ÷ ${$("#total").value || per * n}, capped at 100%, then scaled to the Canvas assignment's ${$("#worth").value} points.`;
+    const a = Number($("#p1").value), b = Number($("#p2").value), c = Number($("#p3").value);
+    $("#rule-text").textContent = `Each module is worth ${per} points (Learn ${a} + Practice ${b} + Master ${c}). Canvas gets two grades: Learn + Master (${n} modules offer ${(a + c) * n} points; graded out of ${$("#total-lm").value || (a + c) * n}) and Practice (${b * n} points offered; graded out of ${$("#total-pr").value || b * n}). Each is capped at 100% and scaled to ${$("#worth").value} points.`;
   }
-  ["#p1", "#p2", "#p3", "#total", "#worth"].forEach(s => $(s).addEventListener("input", ruleText));
+  ["#p1", "#p2", "#p3", "#total-lm", "#total-pr", "#worth"].forEach(s => $(s).addEventListener("input", ruleText));
   $("#save-rule").onclick = async () => {
     const a = Number($("#p1").value), b = Number($("#p2").value), c = Number($("#p3").value);
-    const patch = { points: { 1: a, 2: a + b, 3: a + b + c }, grade_total: Number($("#total").value) || (a + b + c) * window.SKILLS.length };
+    const patch = { points: { 1: a, 2: a + b, 3: a + b + c }, grade_totals: { lm: Number($("#total-lm").value) || (a + c) * window.SKILLS.length, practice: Number($("#total-pr").value) || b * window.SKILLS.length } };
     await B.saveSettings(patch); Object.assign(settings, patch); renderOverview(); $("#save-rule").textContent = "Saved ✓"; setTimeout(() => ($("#save-rule").textContent = "Save rule"), 1500);
   };
 
@@ -228,18 +230,19 @@
     $("#export-canvas").disabled = false;
   };
 
+  // Two Canvas assignments (one per 20% group): Learn + Master, and Practice.
+  const colNames = () => { const base = $("#assign-name").value.trim() || "Skill Tree"; return [`${base}: Learn & Mastery`, `${base}: Practice`]; };
   $("#export-canvas").onclick = () => {
     const { idx, matched } = gradebook; const worth = Number($("#worth").value) || 100;
-    const name = $("#assign-name").value.trim() || "Skill Tree";
-    const out = [["Student", "ID", "SIS User ID", "SIS Login ID", "Section", name]];
-    out.push(["    Points Possible", "", "", "", "", worth]);
-    matched.forEach(({ r, s }) => out.push([r[idx.name], r[idx.id], idx.sis >= 0 ? r[idx.sis] : "", idx.login >= 0 ? r[idx.login] : "", idx.section >= 0 ? r[idx.section] : "", s ? (sc(s.id).pct * worth).toFixed(1) : ""]));
+    const out = [["Student", "ID", "SIS User ID", "SIS Login ID", "Section", ...colNames()]];
+    out.push(["    Points Possible", "", "", "", "", worth, worth]);
+    matched.forEach(({ r, s }) => { const g = s && sc(s.id); out.push([r[idx.name], r[idx.id], idx.sis >= 0 ? r[idx.sis] : "", idx.login >= 0 ? r[idx.login] : "", idx.section >= 0 ? r[idx.section] : "", g ? (g.lmPct * worth).toFixed(1) : "", g ? (g.prPct * worth).toFixed(1) : ""]); });
     U.download("canvas-skilltree-import.csv", U.toCSV(out));
   };
   $("#export-plain").onclick = () => {
     const worth = Number($("#worth").value) || 100;
-    const out = [["Name", "Email", "Canvas login", "Section", "Learn", "Practice", "Master", "Points earned", "Points possible", "Score"]];
-    students.forEach(s => { const p = prog[s.id] || {}, r = sc(s.id), c = i => Object.values(p).filter(v => v >= i).length; out.push([s.full_name, s.email, s.canvas_login, s.section, c(1), c(2), c(3), r.earned, r.possible, (r.pct * worth).toFixed(1)]); });
+    const out = [["Name", "Email", "Canvas login", "Section", "Learn", "Practice", "Master", "Learn+Master points", "Learn+Master out of", "Practice points", "Practice out of", ...colNames()]];
+    students.forEach(s => { const p = prog[s.id] || {}, r = sc(s.id), c = i => Object.values(p).filter(v => v >= i).length; out.push([s.full_name, s.email, s.canvas_login, s.section, c(1), c(2), c(3), r.lm, r.lmTotal, r.pr, r.prTotal, (r.lmPct * worth).toFixed(1), (r.prPct * worth).toFixed(1)]); });
     U.download("skilltree-scores.csv", U.toCSV(out));
   };
 

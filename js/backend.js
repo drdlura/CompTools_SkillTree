@@ -125,7 +125,7 @@ window.Backend = (function () {
     const save = db => { mem = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* in-memory only */ } };
     function seed() {
       const names = ["Avery Diaz", "Jordan Lee", "Sam Patel", "Riley Chen", "Morgan Brooks", "Casey Nguyen", "Taylor Reed", "Jamie Ortiz", "Drew Kim", "Quinn Foster", "Rowan Hall", "Skyler Ward"];
-      const db = { users: {}, progress: {}, session: null, subs: [], comments: [], mastery: [], nextId: 1, settings: { join_code: "DEMO-1041", points: { 1: 1, 2: 3, 3: 4 }, grade_total: 96, through_week: 15 } };
+      const db = { users: {}, progress: {}, session: null, subs: [], comments: [], mastery: [], nextId: 1, settings: { join_code: "DEMO-1041", points: { 1: 1, 2: 3, 3: 4 }, grade_totals: { lm: 48, practice: 48 }, through_week: 15 } };
       db.users["instructor"] = { id: "instructor", email: "instructor@demo", password: "demo", full_name: "Demo Instructor", role: "instructor", enrolled: true };
       db.users["student"] = { id: "student", email: "student@demo", password: "demo", full_name: "Demo Student", role: "student", enrolled: true, canvas_login: "student@demo", section: "01" };
       db.users["ta"] = { id: "ta", email: "ta@demo", password: "demo", full_name: "Demo TA", role: "ta", enrolled: true };

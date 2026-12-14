@@ -143,17 +143,19 @@ window.Tree = (function () {
 
   function escapeHtml(t) { return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
-  // Grade: points earned over a total. points[n] = what a module is worth at Level n (default Learn 1 + Practice 2 +
-  // Master 1 = 1, 3, 4). The total is the instructor's grade_total setting (for example 90 or 100); without one it is
-  // every module counted through the chosen week at full Level 3. The percentage is capped at 100%.
+  // Grade, in two parts (Canvas weights them 20% + 20%): Learn + Master points, and Practice points.
+  // points[n] = what a module is worth at Level n (default Learn 1 + Practice 2 + Master 1 = 1, 3, 4).
+  // grade_totals = { lm, practice }: what each part is out of (default 48 and 48 for 24 modules). Each part is capped at 100%.
+  // Master counts only once the practice is approved (Level 3), so the parts follow from the level.
   function score(progress, settings) {
     const pts = (settings && settings.points) || { 1: 1, 2: 3, 3: 4 };
-    const wk = (settings && settings.through_week) || 15;
-    const inScope = window.SKILLS.filter(s => s.week <= wk);
-    const total = Number(settings && settings.grade_total) || 0;
-    const possible = total > 0 ? total : inScope.reduce((a) => a + Number(pts[3] || 0), 0);
-    const earned = window.SKILLS.reduce((a, s) => a + (lvl(progress, s.id) ? Number(pts[lvl(progress, s.id)] || 0) : 0), 0);
-    return { earned, possible, pct: possible ? Math.min(1, earned / possible) : 0, count: inScope.length };
+    const inc = [0, Number(pts[1] || 0), Number(pts[2] || 0) - Number(pts[1] || 0), Number(pts[3] || 0) - Number(pts[2] || 0)];
+    const n = window.SKILLS.length, tot = (settings && settings.grade_totals) || {};
+    const lmTotal = Number(tot.lm) || n * (inc[1] + inc[3]), prTotal = Number(tot.practice) || n * inc[2];
+    let lm = 0, pr = 0;
+    window.SKILLS.forEach(s => { const L = lvl(progress, s.id); if (L >= 1) lm += inc[1]; if (L >= 2) pr += inc[2]; if (L >= 3) lm += inc[3]; });
+    const lmPct = lmTotal ? Math.min(1, lm / lmTotal) : 0, prPct = prTotal ? Math.min(1, pr / prTotal) : 0;
+    return { lm, pr, lmTotal, prTotal, lmPct, prPct, earned: lm + pr, possible: lmTotal + prTotal, pct: (lmPct + prPct) / 2, count: n };
   }
   return { byId, BRANCH, suggestions, isUnlocked, bridgeReady, bridgeSources, render, score, escapeHtml, shortName };
 })();
