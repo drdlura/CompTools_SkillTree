@@ -2,7 +2,7 @@
 (function () {
   const B = window.Backend, T = window.Tree, U = window.UI;
   const $ = s => document.querySelector(s);
-  let progress = {}, selected = null, me = null;
+  let progress = {}, selected = null, me = null, subs = [], tests = [];
 
   $("#course-name").textContent = (window.APP_CONFIG || {}).COURSE_NAME || "Skill Tree";
   if (B.mode === "demo") $("#demo-banner").hidden = false;
@@ -53,7 +53,7 @@
     me = await B.me();
     if (!me) return showAuth("signin");
     if (me.role === "student" && !me.enrolled) return showAuth("join");
-    progress = await B.myProgress();
+    [progress, subs, tests] = await Promise.all([B.myProgress(), B.myPractice().catch(() => []), B.myMastery().catch(() => [])]);
     window.Study.setUser(me.id || me.email);
     $("#auth").hidden = true; $("#app").hidden = false;
     renderTop(); home();
@@ -78,7 +78,7 @@
       <small>${counts[0]} learned · ${counts[1]} practiced · ${counts[2]} mastered of ${window.SKILLS.length} modules</small></div>
       <button class="btn ghost" id="refs-btn">References</button>
       ${inFrame ? `<a class="btn ghost" href="${location.href}" target="_blank" rel="noopener">Open in new tab</a>` : ""}
-      ${me.role === "instructor" ? `<a class="btn ghost" href="admin.html">Instructor</a>` : ""}
+      ${me.role === "instructor" || me.role === "ta" ? `<a class="btn ghost" href="admin.html">${me.role === "ta" ? "Grading" : "Instructor"}</a>` : ""}
       <span class="who">${U.esc(me.full_name || me.email)}</span>
       <button class="btn ghost" id="signout">Sign out</button>`;
     $("#signout").onclick = async () => { await B.signOut(); showAuth("signin"); };
@@ -121,7 +121,7 @@
       ${nxt.length ? `<div class="next-list">${nxt.map(card).join("")}</div>` : `<p class="muted">Every open module is at Level 1 or higher. Work toward Practice and Master next.</p>`}
       <h3>Your progress</h3><div class="branches">${br}</div>
       <h3>How each module works</h3>
-      <ol class="how"><li>Work through its <b>lessons</b>: each is a short video with questions to look for, then a 10 to 20 minute hands-on activity.</li><li><b>Check</b> with 10 questions from across the lessons to earn Level 1 (8 of 10 to pass, unlimited retakes).</li><li><b>Practice</b> to earn Level 2, then <b>apply</b> it on an engineering problem for Level 3.</li></ol>
+      <ol class="how"><li><b>Learn</b> (1 point): work through the lessons (videos and activities are optional help), then pass the 10-question check with 8 of 10.</li><li><b>Practice</b> (2 points): solve an engineering problem with your own data and submit a one-page PDF report. Your instructor or TA approves it or returns it with feedback.</li><li><b>Master</b> (1 point): once your report is approved, pass a harder 10-question test with 9 of 10.</li></ol>
       <p class="muted small">Bridge modules (dashed gold ring) join the Excel and MATLAB sides. Click any module on the tree, even a locked one, to read ahead.</p>
     </div>`;
     $("#panel").querySelectorAll("[data-go]").forEach(b => b.onclick = () => select(b.dataset.go));
@@ -130,18 +130,36 @@
   function select(id) {
     selected = id; draw();
     const s = T.byId[id], L = progress[id] || 0;
-    const panel = $("#panel");
-    panel.innerHTML = `<button class="back link" id="home-btn">← Dashboard</button>` + U.skillDetail(s, progress, { instructor: me && me.role === "instructor" });
+    const panel = $("#panel"), uid = me.id || me.email;
+    panel.innerHTML = `<button class="back link" id="home-btn">← Dashboard</button>` + U.skillDetail(s, progress, { instructor: me && me.role === "instructor", userId: uid });
     panel.scrollTop = 0;
     panel.querySelector("#home-btn").onclick = () => { history.replaceState(null, "", location.pathname + location.search); home(); };
     U.bindDetail(panel, draw);
+    U.bindPracticeDownloads(panel, id, uid);
+    const levelUp = n => {
+      if ((progress[id] || 0) >= n) return;
+      progress[id] = n; renderTop(); draw();
+      panel.querySelectorAll(".lvl-badge").forEach((b, i) => { if (i < n) { b.classList.add("on", "l" + (i + 1)); b.textContent = "★ " + U.LEVEL_NAMES[i + 1]; } });
+    };
     U.checkQuiz(panel.querySelector("#check-slot"), s, L, T.isUnlocked(s, progress) || L > 0, {
       start: () => B.startCheck(id),
       submit: async (session, choices) => {
         const r = await B.submitCheck(session, choices);
-        if (r.passed && !(progress[id] >= 1)) { progress[id] = 1; renderTop(); draw(); panel.querySelector(".lvl-badge").classList.add("on", "l1"); }
+        if (r.passed) { levelUp(1); practice(); }
         return r;
       },
+    });
+    const mine = () => subs.filter(x => x.skill_id === id);
+    function practice() {
+      const slot = panel.querySelector("#practice-status");
+      if (slot) U.practiceStatus(slot, s, { level: progress[id] || 0, subs: mine(), submit: async (file, ai) => { await B.submitPractice(id, file, ai); subs = await B.myPractice(); practice(); } });
+    }
+    practice();
+    U.masteryBox(panel.querySelector("#mastery-slot"), s, {
+      level: progress[id] || 0, subs: mine(), tests: tests.filter(t => t.skill_id === id),
+      start: () => B.startMastery(id),
+      answer: (session, choice) => B.answerMastery(session, choice),
+      onDone: async r => { if (r.level >= 3) levelUp(3); tests = await B.myMastery().catch(() => tests); },
     });
     if (window.innerWidth < 900) panel.scrollIntoView({ behavior: "smooth" });
   }

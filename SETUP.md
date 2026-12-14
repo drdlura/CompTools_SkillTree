@@ -108,13 +108,11 @@ Canvas embeds only HTTPS pages, which GitHub Pages provides ([how to embed an if
 
 On the admin page, **Grades and Canvas**:
 
-1. Set the grading rule: points per level (default 1/2/3), which weeks count so far, and what the Canvas assignment is worth.
+1. Set the grading rule: points per level (default Learn 1, Practice 2, Master 1), the two totals (Learn & Mastery, Practice; default 48 each), and what each Canvas assignment is worth.
 2. In Canvas, **Grades → Export → Export Entire Gradebook**. Load that CSV on the admin page.
-3. Click **Download Canvas import file**, then in Canvas **Grades → Import** that file. The first time, choose **A new assignment** for the Skill Tree column and enter its points. After that, match it to the existing column. Canvas's required columns and import steps are in the [Canvas guide](https://community.canvaslms.com/docs/DOC-12786). Canvas can't create a new assignment from an import when multiple grading periods are on. In that case, create the "Skill Tree" assignment in Canvas first and export again.
+3. Click **Download Canvas import file**, then in Canvas **Grades → Import** that file. The first time, choose **A new assignment** for each of the two Skill Tree columns (Learn & Mastery, Practice) and enter its points. After that, match them to the existing columns. Put each in its own 20% assignment group. Canvas's required columns and import steps are in the [Canvas guide](https://community.canvaslms.com/docs/DOC-12786). Canvas can't create a new assignment from an import when multiple grading periods are on. In that case, create the two Skill Tree assignments in Canvas first and export again.
 
-**Pulling quiz scores back into the tree.** The same gradebook file can raise students' levels automatically. Students at or above your threshold (default 80%) on a mapped Canvas quiz get Level 2 on that quiz's modules. If you tick the box, mapped homework and in-class items award Level 3. Preview the changes before applying them. Levels are only ever raised.
-
-The quiz-to-module mapping lives in `js/skills.js` (`canvas:` on each module). Item names must match your Canvas assignment names, without the `(123456)` ID that Canvas adds.
+Every other week is plenty: levels change only inside the skill tree, so Canvas just needs the latest two scores.
 
 ## Updating from the 50-skill tree to the 24 modules (December 2026)
 
@@ -126,6 +124,25 @@ The tree was consolidated from 50 skills to 24 modules so it fits 28 class meeti
 
 **Reverting.** The 50-skill site is saved as commit `a465fa4` in the git history (the last commit before this change) and as a zip in the project files (`skill-tree-backup-50-skills/`), together with the original question bank. To go back: restore the site files from that commit (or the zip), run the backup's `question-bank.sql` as it is (the new lesson column fills in by itself, and the balanced draw then behaves like the old random draw), and copy the old levels back with `insert into public.progress select * from public.progress_backup_50 on conflict (user_id, skill_id) do nothing;`.
 
+## Practice reports, grading queue and mastery tests (December 2026)
+
+Each module now has three levels: **Learn** (lessons + 10-question check, 8 of 10, 1 point), **Practice** (a one-page PDF report on an engineering problem with the student's own data, approved by staff, 2 points) and **Master** (a harder 10-question test, one question at a time, 9 of 10, opens once the practice has been approved, 1 point). Run these once, in this order, in **Supabase > SQL Editor**:
+
+1. If you haven't yet: the 24-module update above (`migrate-24-modules.sql`, then the private `question-bank.sql`).
+2. Run **`supabase/practice-mastery.sql`**. It adds the TA role, the practice and feedback tables, the mastery tables and functions, the grade setting, and a private storage bucket called `practice` for the PDFs (5 MB each, PDF only). Check that **Storage** now lists a bucket named `practice`.
+3. Run **`mastery-bank.sql`** from the private project files (`skill-tree-private/`). It loads the harder questions (303, 12 to 17 per module). Never put it in the repository.
+4. Merge the pull request.
+5. Add your TA or co-instructor: they create an account (class code, or the Roster tab), then on **Roster and accounts > Teaching assistants** enter their email and choose TA or Instructor.
+6. Try it with a test student account: pass a check, download the practice data, upload any PDF, review it in the **Grading queue**, then take the mastery test.
+
+**Grading queue.** Admin page, first tab. Pick a report: the PDF shows on the left; on the right are the student's own data, the expected answers, their AI-use statement and the PDF's file details. Click any number of feedback buttons (each module has its own list; "Great Work!" is shared). A typed comment is saved as a new button. **Approve** awards Level 2 (with "Great Work!" if you picked nothing). **Return for redo** needs at least one comment. The next report opens by itself.
+
+**Grade.** Grades and Canvas tab: points per level (1, 2, 1) and two totals, "Learn & Mastery out of" and "Practice out of" (default 48 each = 24 modules × 2; lower them if you want a cushion). The Canvas import file carries two columns, "Skill Tree: Learn & Mastery" and "Skill Tree: Practice". In Canvas, make one assignment for each and put each in its own 20% assignment group.
+
+**Storage.** The free Supabase plan includes 1 GB of file storage, which is roughly 1,000 to 3,000 small PDFs. Watch **Settings > Usage**. If you get close, the Pro plan ($25/month) includes 100 GB ([Supabase pricing](https://supabase.com/pricing)). Free projects also pause after a week with no activity, which won't happen during the semester.
+
+**Practice content** is in `js/practice.js`: the scenario, tasks, questions, AI guidance and a small generator per module that builds each student's data from their account id. Changing a generator changes every student's numbers, so finish edits before students start a module.
+
 ---
 
 ## What's in this folder
@@ -136,13 +153,15 @@ The tree was consolidated from 50 skills to 24 modules so it fits 28 class meeti
 | `admin.html` | Instructor dashboard |
 | `js/skills.js` | **The 24 modules**: lessons, prerequisites, bridges, Canvas mapping, class meeting, sample Level 1 questions for the demo (the real bank is in Supabase), placeholders |
 | `js/lessons.js` | Text of each lesson inside a module (the 50 skills of the original tree) |
-| `js/media.js` | Videos, Try-it activities and practice tasks for each lesson |
+| `js/media.js` | Videos, Try-it activities and extra practice for each lesson (all optional for students) |
+| `js/practice.js` | **Level 2 practice problems**: scenario, tasks, questions, AI guidance and the per-student data generator for each module; also the AI-use note shown on every module page |
 | `js/sources.js` | Bibliography. Every resource link points to an entry here |
 | `js/config.js` | Supabase URL and key, course name |
-| `js/tree.js`, `js/ui.js`, `js/app.js`, `js/admin.js`, `js/backend.js` | Site code |
+| `js/tree.js`, `js/ui.js`, `js/app.js`, `js/admin.js`, `js/grading.js`, `js/backend.js` | Site code |
 | `css/style.css` | Look and feel |
 | `supabase/schema.sql` | Database tables and security rules |
 | `supabase/migrate-24-modules.sql` | One-time update of an existing database from the 50-skill tree to the 24 modules |
+| `supabase/practice-mastery.sql` | Practice reports, grading queue, mastery tests, TA role and PDF storage |
 
 **Adding or swapping a lesson video:** in `js/media.js`, find the lesson (for example `E7`) and change the YouTube id in its `watch` list. The first video of each lesson is the core one; the rest show under "Go deeper".
 

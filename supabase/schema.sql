@@ -1,5 +1,6 @@
 -- EGN 1041C Skill Tree: database schema for Supabase (PostgreSQL).
--- Run once in Supabase > SQL Editor > New query > paste > Run.
+-- Run once in Supabase > SQL Editor > New query > paste > Run. Then run practice-mastery.sql (practice reports,
+-- grading queue, mastery tests, TA role).
 
 -- ---------- Tables ----------
 create table if not exists public.profiles (

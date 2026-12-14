@@ -27,7 +27,8 @@
 
 <main id="admin" hidden>
   <nav class="admin-tabs">
-    <button data-view="overview" class="active">Class overview</button>
+    <button data-view="grading" class="active">Grading queue <span class="tab-count" id="queue-count"></span></button>
+    <button data-view="overview">Class overview</button>
     <button data-view="grid">Skill grid</button>
     <button data-view="student">Student detail</button>
     <button data-view="roster">Roster and accounts</button>
@@ -35,7 +36,19 @@
     <button data-view="content">Content to-do</button>
   </nav>
 
-  <section data-view="overview" class="view">
+  <section data-view="grading" class="view">
+    <div class="card grade-bar">
+      <label class="inline">Module <select id="q-module"></select></label>
+      <label class="inline">Show <select id="q-status"><option value="pending">Waiting for review</option><option value="returned">Returned</option><option value="approved">Approved</option></select></label>
+      <span class="muted" id="q-summary"></span>
+    </div>
+    <div class="grading">
+      <aside class="queue-list" id="queue-list"></aside>
+      <div class="grade-main" id="grade-main"><div class="panel-empty"><h2>Pick a report</h2><p class="muted">Reports are listed oldest first. Approving or returning one opens the next.</p></div></div>
+    </div>
+  </section>
+
+  <section data-view="overview" class="view" hidden>
     <div class="stats" id="stats"></div>
     <div class="card"><h2>Students</h2><div id="overview-table"></div></div>
     <div class="card"><h2>Modules students are stuck on</h2><p class="muted">Share of students who have unlocked a module but not yet reached Level 1.</p><div id="stuck"></div></div>
@@ -76,6 +89,14 @@
       <p>Students can create their own account on the skill tree page with this class code:</p>
       <label class="inline">Class code <input id="join-code"></label> <button class="btn" id="save-code">Save code</button> <span id="code-msg" class="muted"></span>
     </div>
+    <div class="card">
+      <h2>Teaching assistants and co-instructors</h2>
+      <p>They first create an account (with the class code, or in the box above). Then enter their email here. A TA can grade practice reports and see student progress, but can't change settings or set levels by hand.</p>
+      <label class="inline">Email <input id="staff-email" type="email"></label>
+      <select id="staff-role"><option value="ta">TA</option><option value="instructor">Instructor</option><option value="student">Student (remove staff access)</option></select>
+      <button class="btn" id="staff-save">Update role</button> <span id="staff-msg" class="muted"></span>
+      <div id="staff-list"></div>
+    </div>
     <div class="card"><h2>Roster</h2><p class="muted">The Canvas login is how students are matched to the Canvas gradebook. Use their SIS Login ID (or email) exactly as it appears in your Canvas export.</p><div id="roster"></div></div>
   </section>
 
@@ -83,11 +104,12 @@
     <div class="card">
       <h2>Grading rule</h2>
       <div class="form-row">
-        <label>Points for Level 1 <input type="number" id="p1" min="0" step="0.5"></label>
-        <label>Level 2 <input type="number" id="p2" min="0" step="0.5"></label>
-        <label>Level 3 <input type="number" id="p3" min="0" step="0.5"></label>
-        <label>Count modules through week <input type="number" id="wk" min="1" max="15"></label>
-        <label>Canvas assignment worth <input type="number" id="worth" value="100" min="1"></label>
+        <label>Learn (Level 1) points <input type="number" id="p1" min="0" step="0.5"></label>
+        <label>Practice (Level 2) points <input type="number" id="p2" min="0" step="0.5"></label>
+        <label>Master (Level 3) points <input type="number" id="p3" min="0" step="0.5"></label>
+        <label>Learn + Master out of <input type="number" id="total-lm" min="1" step="1"></label>
+        <label>Practice out of <input type="number" id="total-pr" min="1" step="1"></label>
+        <label>Each Canvas assignment worth <input type="number" id="worth" value="100" min="1"></label>
       </div>
       <p class="muted" id="rule-text"></p>
       <button class="btn" id="save-rule">Save rule</button>
@@ -97,23 +119,13 @@
       <ol>
         <li>In Canvas, open <strong>Grades → Export → Export Entire Gradebook</strong> and save the CSV.</li>
         <li>Load that file here. The page matches students by Canvas login (SIS Login ID) or name.</li>
-        <li>Download the import file, then in Canvas use <strong>Grades → Import</strong>. Choose "A new assignment" the first time, or match an existing "Skill Tree" assignment.</li>
+        <li>Download the import file, then in Canvas use <strong>Grades → Import</strong>. The file has two columns, "Skill Tree: Learn &amp; Mastery" and "Skill Tree: Practice". The first time, create them as new assignments (or match existing ones), and put each in its own 20% assignment group.</li>
       </ol>
       <label class="inline">Canvas gradebook CSV <input type="file" id="gb-file" accept=".csv"></label>
-      <label class="inline">Assignment column name <input id="assign-name" value="Skill Tree"></label>
+      <label class="inline">Assignment name prefix <input id="assign-name" value="Skill Tree"></label>
       <div id="gb-preview"></div>
       <button class="btn primary" id="export-canvas" disabled>Download Canvas import file</button>
       <button class="btn" id="export-plain">Download plain score list</button>
-    </div>
-    <div class="card">
-      <h2>Pull quiz scores from Canvas into the tree</h2>
-      <p>Uses the same gradebook file. Students who scored at or above the threshold on a mapped Canvas item get that item's level (Level 2 for quizzes, Level 3 for applied work). Levels are only raised, never lowered.</p>
-      <div class="form-row">
-        <label>Threshold (%) <input type="number" id="thresh" value="80" min="0" max="100"></label>
-        <label class="check"><input type="checkbox" id="allow-l3"> Also award Level 3 from homework and in-class items</label>
-      </div>
-      <button class="btn" id="preview-import" disabled>Preview changes</button>
-      <div id="import-preview"></div>
     </div>
   </section>
 
@@ -132,10 +144,12 @@
 <script src="js/skills.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/media.js"></script>
+<script src="js/practice.js"></script>
 <script src="js/study.js"></script>
 <script src="js/tree.js"></script>
 <script src="js/backend.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/grading.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>
