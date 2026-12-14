@@ -8,7 +8,7 @@
 // module has a check and for the offline demo. The real bank (20 or more per module, with answers) lives only in Supabase
 // (table check_questions, see SETUP.md), so students cannot read the answers from the page.
 // todo: open placeholders to fill in together (shown to the instructor only).
-// The original 50-skill version is kept in the git history (tag skilltree-50-skills) and in the project files backup.
+// The original 50-skill version is commit a465fa4 in the git history, and a zip of it is in the project files backup.
 
 window.LEVELS = [
   { n: 0, name: "Not started" },

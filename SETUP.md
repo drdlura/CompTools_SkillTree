@@ -124,7 +124,7 @@ The tree was consolidated from 50 skills to 24 modules so it fits 28 class meeti
 2. Run the new **`question-bank.sql`** from the private project files. It replaces the whole bank.
 3. Merge the pull request so the site shows the new tree.
 
-**Reverting.** The 50-skill site is saved as the git tag `skilltree-50-skills` and as a zip in the project files (`skill-tree-backup-50-skills/`), together with the original question bank. To go back: restore the site files from that tag, run the backup's `question-bank.sql` as it is (the new lesson column fills in by itself, and the balanced draw then behaves like the old random draw), and copy the old levels back with `insert into public.progress select * from public.progress_backup_50 on conflict (user_id, skill_id) do nothing;`.
+**Reverting.** The 50-skill site is saved as commit `a465fa4` in the git history (the last commit before this change) and as a zip in the project files (`skill-tree-backup-50-skills/`), together with the original question bank. To go back: restore the site files from that commit (or the zip), run the backup's `question-bank.sql` as it is (the new lesson column fills in by itself, and the balanced draw then behaves like the old random draw), and copy the old levels back with `insert into public.progress select * from public.progress_backup_50 on conflict (user_id, skill_id) do nothing;`.
 
 ---
 
