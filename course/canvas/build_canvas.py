@@ -32,11 +32,15 @@ files={}   # module code -> deck file name in decks/, e.g. 'C1' -> 'M01-C1.pptx'
 for f in sorted(os.listdir(ROOT+'/decks')):
     if f.endswith('.pptx'): files[f.split('-',1)[1][:-5]]=f
 def deck_url(f): return SITE+'decks/'+urllib.parse.quote(f)
+def view_url(f):
+    # The full Office web viewer has a Notes button, so students can read each slide's notes and slide record.
+    return 'https://view.officeapps.live.com/op/view.aspx?src='+urllib.parse.quote(deck_url(f),safe='')
 def deck_embed(f):
     # Microsoft's free Office web viewer renders a public .pptx in the page; the download link is the fallback.
     src='https://view.officeapps.live.com/op/embed.aspx?src='+urllib.parse.quote(deck_url(f),safe='')
     return (f'<p><iframe src="{src}" width="100%" height="480" frameborder="0" allowfullscreen="allowfullscreen" title="Slides: {e(f)}"></iframe></p>'
-            f'<p><strong>Slides:</strong> <a href="{deck_url(f)}">Download {e(f)}</a> (always the current version)</p>')
+            f'<p><strong>Slides:</strong> <a href="{deck_url(f)}">Download {e(f)}</a> or '
+            f'<a href="{view_url(f)}" target="_blank" rel="noopener">open with speaker notes</a> (always the current version)</p>')
 # ---------- assignment groups ----------
 G=[('Skill Tree: Learn and Mastery',20),('Skill Tree: Practice',20),('Midterm exam',20),('Final exam',20),('Project (capstone)',20),('Skill Tree due dates (not graded)',0)]
 gids={n:gid('group|'+n) for n,_ in G}
