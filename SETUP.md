@@ -145,6 +145,23 @@ Each module now has three levels: **Learn** (lessons + 10-question check, 8 of 1
 
 ---
 
+## Pacing: behind, on track or ahead (December 2026)
+
+Nothing to set up and nothing to maintain. `js/calendar.js` holds each module's dates from the Spring 2027 schedule
+(opens, class day, Learn + Practice target Sunday, Mastery target, block hard deadline). `js/pace.js` compares them
+with each student's own progress in their browser and shows:
+
+- a pacing card at the top of the dashboard (Behind / On track / Ahead, bars of done vs. due by today, and lists of
+  overdue, due-soon and waiting-for-review work), plus a pill in the top bar;
+- a red **!** (overdue) or yellow **DUE** (due within a week) badge on tree nodes;
+- the module's dates and the state of each step under its title;
+- a Pace column and a "Behind schedule" count on the instructor's Class overview.
+
+A practice report that is waiting for review counts as on time, and Mastery is never "behind" while its practice
+waits. A late approval gives at least a week for Mastery, up to the block's hard deadline (Sun Mar 21 / Sun Apr 25).
+To move a date, edit `js/calendar.js` and push. To preview another day, add `?today=2027-02-03` to the address
+(display only).
+
 ## What's in this folder
 
 | File | What it does |
@@ -155,9 +172,10 @@ Each module now has three levels: **Learn** (lessons + 10-question check, 8 of 1
 | `js/lessons.js` | Text of each lesson inside a module (the 50 skills of the original tree) |
 | `js/media.js` | Videos, Try-it activities and extra practice for each lesson (all optional for students) |
 | `js/practice.js` | **Level 2 practice problems**: scenario, tasks, questions, AI guidance and the per-student data generator for each module; also the AI-use note shown on every module page |
+| `js/calendar.js` | **Course calendar** dates for each module (pacing). Edit here to move a date |
 | `js/sources.js` | Bibliography. Every resource link points to an entry here |
 | `js/config.js` | Supabase URL and key, course name |
-| `js/tree.js`, `js/ui.js`, `js/app.js`, `js/admin.js`, `js/grading.js`, `js/backend.js` | Site code |
+| `js/tree.js`, `js/pace.js`, `js/ui.js`, `js/app.js`, `js/admin.js`, `js/grading.js`, `js/backend.js` | Site code |
 | `css/style.css` | Look and feel |
 | `supabase/schema.sql` | Database tables and security rules |
 | `supabase/migrate-24-modules.sql` | One-time update of an existing database from the 50-skill tree to the 24 modules |

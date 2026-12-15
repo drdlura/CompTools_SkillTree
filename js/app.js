@@ -69,25 +69,30 @@
   }
   window.addEventListener("hashchange", () => { const h = moduleFor(decodeURIComponent(location.hash.slice(1))); if (me && h) select(h); });
 
+  const pace = () => window.Pace.summary(progress, subs);
+
   function renderTop() {
+    const pc = pace(), pcN = pc.overdue.length;
     const sc = T.score(progress, { through_week: 15 });
     const counts = [1, 2, 3].map(i => window.SKILLS.filter(s => (progress[s.id] || 0) >= i).length);
     const inFrame = window.self !== window.top;
     $("#top-right").innerHTML = `
       <div class="xp"><div class="xp-bar"><span style="width:${Math.round(sc.pct * 100)}%"></span></div>
       <small>${counts[0]} learned · ${counts[1]} practiced · ${counts[2]} mastered of ${window.SKILLS.length} modules</small></div>
+      <button class="pace-pill pace-${pc.status}" id="pace-btn" title="Pacing against the course calendar">${window.Pace.LABEL[pc.status]}${pcN ? ` · ${pcN} overdue` : ""}</button>
       <button class="btn ghost" id="refs-btn">References</button>
       ${inFrame ? `<a class="btn ghost" href="${location.href}" target="_blank" rel="noopener">Open in new tab</a>` : ""}
       ${me.role === "instructor" || me.role === "ta" ? `<a class="btn ghost" href="admin.html">${me.role === "ta" ? "Grading" : "Instructor"}</a>` : ""}
       <span class="who">${U.esc(me.full_name || me.email)}</span>
       <button class="btn ghost" id="signout">Sign out</button>`;
     $("#signout").onclick = async () => { await B.signOut(); showAuth("signin"); };
+    $("#pace-btn").onclick = () => { history.replaceState(null, "", location.pathname + location.search); home(); };
     $("#refs-btn").onclick = () => { $("#refs-body").innerHTML = U.referencesHtml(); $("#refs").showModal(); };
   }
 
   function draw() {
     const leveled = window.Study.sync(progress);
-    T.render($("#tree"), progress, { selected, onSelect: select, review: window.Study.reviewDue(progress), next: new Set(T.suggestions(progress).map(s => s.id)), leveled });
+    T.render($("#tree"), progress, { pace: pace().byId, selected, onSelect: select, review: window.Study.reviewDue(progress), next: new Set(T.suggestions(progress).map(s => s.id)), leveled });
     leveled.forEach(id => toast(`Level up! ${id} · ${U.LEVEL_NAMES[progress[id]]}`));
   }
 
@@ -116,6 +121,7 @@
     const name = (me.full_name || "").split(" ")[0];
     $("#panel").innerHTML = `<div class="home">
       <h2>${name ? `Welcome back, ${U.esc(name)}` : "Welcome"}</h2>
+      ${U.paceCard(pace())}
       ${due.length ? `<h3>↻ Review these</h3><p class="muted small">You learned these more than a week ago. A quick review now helps them stick.</p><div class="next-list">${due.slice(0, 3).map(card).join("")}</div>` : ""}
       <h3>Up next</h3>
       ${nxt.length ? `<div class="next-list">${nxt.map(card).join("")}</div>` : `<p class="muted">Every open module is at Level 1 or higher. Work toward Practice and Master next.</p>`}
@@ -131,7 +137,7 @@
     selected = id; draw();
     const s = T.byId[id], L = progress[id] || 0;
     const panel = $("#panel"), uid = me.id || me.email;
-    panel.innerHTML = `<button class="back link" id="home-btn">← Dashboard</button>` + U.skillDetail(s, progress, { instructor: me && me.role === "instructor", userId: uid });
+    panel.innerHTML = `<button class="back link" id="home-btn">← Dashboard</button>` + U.skillDetail(s, progress, { pace: pace().byId[id], instructor: me && me.role === "instructor", userId: uid });
     panel.scrollTop = 0;
     panel.querySelector("#home-btn").onclick = () => { history.replaceState(null, "", location.pathname + location.search); home(); };
     U.bindDetail(panel, draw);
@@ -152,7 +158,7 @@
     const mine = () => subs.filter(x => x.skill_id === id);
     function practice() {
       const slot = panel.querySelector("#practice-status");
-      if (slot) U.practiceStatus(slot, s, { level: progress[id] || 0, subs: mine(), submit: async (file, ai) => { await B.submitPractice(id, file, ai); subs = await B.myPractice(); practice(); } });
+      if (slot) U.practiceStatus(slot, s, { level: progress[id] || 0, subs: mine(), submit: async (file, ai) => { await B.submitPractice(id, file, ai); subs = await B.myPractice(); practice(); renderTop(); draw(); } });
     }
     practice();
     U.masteryBox(panel.querySelector("#mastery-slot"), s, {

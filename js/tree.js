@@ -102,13 +102,16 @@ window.Tree = (function () {
     // nodes
     window.SKILLS.forEach(s => {
       const L = lvl(p, s.id), open = isUnlocked(s, p) || L > 0;
+      // pacing (js/pace.js): overdue beats due this week
+      const pm = opts.pace && opts.pace[s.id], pst = pm ? [pm.learn, pm.practice, pm.master].map(x => x.state) : [];
+      const pace = pst.includes("overdue") ? "overdue" : pst.some(x => x === "soon" || x === "returned") ? "due" : "";
       const state = !open ? "locked" : L === 0 ? "ready" : "done";
       const cls = ["node", `b-${s.branch}`, open ? "open" : "locked", state, `lv${L}`, s.bridge ? "is-bridge" : "", s.id === "CAP" ? "is-cap" : "",
-        opts.selected === s.id ? "selected" : "", review.has(s.id) ? "review" : "", next.has(s.id) ? "next" : "", leveled.has(s.id) ? "leveled" : ""].join(" ");
+        opts.selected === s.id ? "selected" : "", review.has(s.id) ? "review" : "", next.has(s.id) ? "next" : "", pace ? "pace-" + pace : "", leveled.has(s.id) ? "leveled" : ""].join(" ");
       const x = X(s.pos[0]), y = Y(s.pos[1]);
       const r = s.id === "CAP" ? 27 : 21, R = r + 6;
       const status = !open ? "locked" : L === 0 ? "ready to start" : `level ${L} ${["", "Learn", "Practice", "Master"][L]}`;
-      parts.push(`<g class="${cls}" data-id="${s.id}" tabindex="0" role="button" aria-label="${s.id} ${escapeHtml(s.name)}, ${status}${review.has(s.id) ? ", review due" : ""}" style="--bc:${BRANCH[s.branch].color}">`);
+      parts.push(`<g class="${cls}" data-id="${s.id}" tabindex="0" role="button" aria-label="${s.id} ${escapeHtml(s.name)}, ${status}${review.has(s.id) ? ", review due" : ""}${pace === "overdue" ? ", overdue" : pace === "due" ? ", due soon" : ""}" style="--bc:${BRANCH[s.branch].color}">`);
       parts.push(`<title>${s.id}: ${escapeHtml(s.name)}</title>`);
       if (state === "ready") parts.push(`<circle cx="${x}" cy="${y}" r="${R + 10}" class="halo"/>`);
       if (L === 3) parts.push(`<circle cx="${x}" cy="${y}" r="${R + 8}" class="aura"/>`);
@@ -119,6 +122,8 @@ window.Tree = (function () {
       else parts.push(`<path transform="translate(${x - 6} ${y - 8})" class="lock" d="M2 7V5a4 4 0 0 1 8 0v2M0 7h12v9H0z"/>`);
       if (L === 3) parts.push(`<path transform="translate(${x + r - 6} ${y - r - 6}) scale(.62)" class="star" d="M10 0l3 7 7 .6-5.4 4.6 1.7 7L10 15.4 3.7 19.2l1.7-7L0 7.6 7 7z"/>`);
       if (review.has(s.id)) parts.push(`<g class="badge-review"><circle cx="${x - r + 2}" cy="${y - r + 2}" r="8"/><text x="${x - r + 2}" y="${y - r + 5.5}">↻</text></g>`);
+      if (pace === "overdue") parts.push(`<g class="badge-overdue"><circle cx="${x + r - 1}" cy="${y - r + 1}" r="9"/><text x="${x + r - 1}" y="${y - r + 5.5}">!</text></g>`);
+      else if (pace === "due") parts.push(`<g class="badge-due"><rect x="${x + r - 12}" y="${y - r - 10}" width="30" height="14" rx="7"/><text x="${x + r + 3}" y="${y - r}">DUE</text></g>`);
       else if (next.has(s.id)) parts.push(`<g class="badge-next"><rect x="${x + r - 12}" y="${y - r - 10}" width="34" height="14" rx="7"/><text x="${x + r + 5}" y="${y - r}">NEXT</text></g>`);
       if (leveled.has(s.id)) parts.push(`<circle cx="${x}" cy="${y}" r="${R}" class="burst"/><circle cx="${x}" cy="${y}" r="${R}" class="burst b2"/>`);
       wrap(s.name.split(" (")[0].split(":")[0]).forEach((ln, i) => parts.push(`<text x="${x}" y="${y + R + 17 + i * 13}" class="node-name">${escapeHtml(ln)}</text>`));
