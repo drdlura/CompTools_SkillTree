@@ -77,6 +77,7 @@ window.UI = (function () {
           <span class="branch-tag">${T.BRANCH[s.branch].label}${s.added ? " · NEW" : ""} · Week ${s.week}${s.meeting ? ` · Class ${s.meeting}` : ""}</span>
           <h2>${s.id} · ${esc(s.name)}</h2>
           <div class="level-row">${[1, 2, 3].map(i => `<span class="lvl-badge ${L >= i ? "on l" + i : ""}">${L >= i ? "★" : "☆"} ${LEVEL_NAMES[i]}</span>`).join("")}</div>
+          ${opts.pace ? paceDates(opts.pace) : ""}
           ${open ? "" : `<p class="locked-note">🔒 Locked. Reach Level 1 on ${s.needs.join(", ") || "the modules above"} first. You can still read ahead.</p>`}
           ${review ? `<div class="review-note"><strong>↻ Time for a quick review.</strong> You learned this over ${window.Study.REVIEW_DAYS} days ago. Spacing out practice is one of the best ways to remember it. Skim a lesson or retake the check, then <button class="link" data-reviewed="${s.id}">mark it reviewed</button>.</div>` : ""}
         </div>
@@ -111,6 +112,58 @@ window.UI = (function () {
         </section>
         <footer class="ai-disclosure">${esc(info.note || "")}<br>Last updated: ${esc(fmtDate((info.updated || "") + "T12:00:00"))}.</footer>
       </div>`;
+  }
+
+  // ---------- Pacing (js/pace.js) ----------
+  const STATE_TEXT = { done: "✓ Done", waiting: "Submitted, under review", returned: "Returned: resubmit", overdue: "Overdue", soon: "Due this week", upcoming: "Upcoming", locked: "Opens after approval" };
+  // Dates for one module, shown under its title.
+  function paceDates(m) {
+    const F = window.Pace.fmt, cell = (label, verb, st) => `<div class="pd st-${st.state}"><span class="pd-k">${label} ${verb}</span><b>${F(st.due)}</b><i>${STATE_TEXT[st.state]}${st.state === "waiting" ? " (counts as on time)" : ""}</i></div>`;
+    return `<div class="pace-dates">
+      <div class="pd"><span class="pd-k">Class</span><b>${F(m.cls)}</b><i>Opens ${F(m.opens, { month: "short", day: "numeric" })}</i></div>
+      ${cell("Learn", "by", m.learn)}${cell("Practice", "by", m.practice)}${cell("Master", "target", m.master)}
+    </div>${m.master.state !== "done" ? `<p class="small muted pace-hard">Hard deadline for everything in this module: ${F(m.hard)}, 11:59 pm.</p>` : ""}`;
+  }
+
+  // Dashboard card: behind / on track / ahead, what is due, and where the student is against the calendar.
+  function paceCard(P) {
+    const F = window.Pace.fmt, T = window.Tree;
+    const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    // group stage items by module so each module is one row
+    const rows = (items, kind) => {
+      const by = {};
+      items.forEach(i => (by[i.id] = by[i.id] || []).push(i));
+      return Object.entries(by).sort((a, b) => a[1][0].due.localeCompare(b[1][0].due)).map(([id, its]) => {
+        const s = T.byId[id], dues = [...new Set(its.map(i => i.due))];
+        const what = its.map(i => i.label + (i.state === "returned" || i.returned ? " (returned)" : "")).join(" + ");
+        const when = kind === "overdue" ? `was due ${dues.map(d => F(d)).join(" / ")}` : kind === "waiting" ? "under review" : `due ${dues.map(d => F(d)).join(" / ")}`;
+        return `<button class="pace-row k-${kind}" data-go="${id}" style="--bc:${T.BRANCH[s.branch].color}"><span class="nc-id">${id}</span><span><strong>${esc(T.shortName(s))}</strong><small>${what} · ${when}</small></span></button>`;
+      }).join("");
+    };
+    let msg;
+    if (P.before && !P.overdue.length) msg = `The semester starts ${F(window.CALENDAR.start)}, and your first targets are due ${F(P.firstDue)}. Modules open a week before their class, so you can start early.${P.ahead.length ? ` You've already finished ${plural(P.ahead.length, "item")}.` : ""}`;
+    else if (P.after) msg = P.overdue.length ? `The semester's hard deadlines have passed. ${plural(P.overdue.length, "item")} were not finished.` : "The semester is over. Nice work finishing everything!";
+    else if (P.status === "behind") msg = `${plural(P.overdue.length, "item")} passed ${P.overdue.length === 1 ? "its" : "their"} target date. Start with the oldest: later modules build on it.`;
+    else if (P.status === "ahead") msg = `Nothing is overdue, and you have already finished ${plural(P.ahead.length, "item")} that ${P.ahead.length === 1 ? "is" : "are"} not due until after this week.`;
+    else msg = "You're up to date with everything due so far.";
+    const bars = P.stages.map(st => {
+      const pct = n => (100 * n / st.total).toFixed(1);
+      return `<div class="pace-bar-row"><span>${st.label}</span>
+        <div class="pace-bar" role="img" aria-label="${st.label}: ${st.done} done, ${st.due} due by today, of ${st.total}">
+          <i class="fill ${st.done < st.due ? "short" : ""}" style="width:${pct(st.done)}%"></i>${st.due ? `<b class="mark" style="left:${pct(st.due)}%"></b>` : ""}</div>
+        <small>${st.done} done · ${st.due} due</small></div>`;
+    }).join("");
+    const hard = P.hardSoon ? `<div class="pace-warn"><strong>Hard deadline ${F(P.hardSoon.date)}, 11:59 pm</strong> for block ${P.hardSoon.block}. Still open: ${P.hardSoon.open.join(", ")}.</div>` : "";
+    return `<div class="pace pace-${P.status}">
+      <div class="pace-head"><span class="pace-pill pace-${P.status}">${window.Pace.LABEL[P.status]}</span><span class="small muted">${P.preview ? "Preview as of " : ""}${F(P.today, { weekday: "long", month: "short", day: "numeric" })}</span></div>
+      <p class="pace-msg">${msg}</p>
+      <div class="pace-bars">${bars}<p class="tiny muted">Bar: what you've done out of ${P.stages[0].total} modules. Line: what the calendar expects by today.</p></div>
+      ${hard}
+      ${P.overdue.length ? `<h4>Overdue</h4><div class="pace-list">${rows(P.overdue, "overdue")}</div>` : ""}
+      ${P.soon.length ? `<h4>Due soon</h4><div class="pace-list">${rows(P.soon, "soon")}</div>` : ""}
+      ${P.waiting.length ? `<h4>Waiting for review</h4><p class="tiny muted">Submitted reports count as on time while they wait. Their Master tests open once they are approved.</p><div class="pace-list">${rows(P.waiting, "waiting")}</div>` : ""}
+      <p class="tiny muted">Targets come from the course calendar: Learn and Practice are due the Sunday of each module's class week at 11:59 pm, and Master two weeks later. This page keeps track for you.</p>
+    </div>`;
   }
 
   // ---------- Practice (Level 2) ----------
@@ -385,5 +438,5 @@ window.UI = (function () {
       ${ped ? `<h3>Why each module page is built this way</h3><ul class="sources">${ped}</ul>` : ""}`;
   }
 
-  return { skillDetail, bindDetail, moduleMinutes, checkQuiz, practiceStatus, masteryBox, bindPracticeDownloads, fmtDate, parseCSV, toCSV, download, referencesHtml, LEVEL_NAMES, esc };
+  return { paceCard, paceDates, skillDetail, bindDetail, moduleMinutes, checkQuiz, practiceStatus, masteryBox, bindPracticeDownloads, fmtDate, parseCSV, toCSV, download, referencesHtml, LEVEL_NAMES, esc };
 })();

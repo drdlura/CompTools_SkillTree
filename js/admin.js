@@ -2,7 +2,7 @@
 (function () {
   const B = window.Backend, T = window.Tree, U = window.UI, esc = U.esc;
   const $ = s => document.querySelector(s);
-  let students = [], prog = {}, settings = null, gradebook = null, me = null;
+  let students = [], prog = {}, allSubs = [], settings = null, gradebook = null, me = null;
 
   if (B.mode === "demo") {
     $("#demo-banner").hidden = false;
@@ -32,12 +32,12 @@
   }
 
   async function reload() {
-    [students, prog, settings] = await Promise.all([B.students(), B.allProgress(), me.role === "instructor" ? B.settings() : Promise.resolve(null)]);
+    [students, prog, settings, allSubs] = await Promise.all([B.students(), B.allProgress(), me.role === "instructor" ? B.settings() : Promise.resolve(null), B.submissions().catch(() => [])]);
     settings = settings || { points: { 1: 1, 2: 3, 3: 4 }, grade_totals: { lm: 48, practice: 48 }, through_week: 15, join_code: "" };
     settings.grade_totals = settings.grade_totals || { lm: 48, practice: 48 };
     settings.points = settings.points || { 1: 1, 2: 3, 3: 4 };
     renderAll();
-    window.Grading.init({ students, me, onChange: async () => { prog = await B.allProgress(); renderOverview(); renderGrid(); } });
+    window.Grading.init({ students, me, onChange: async () => { [prog, allSubs] = await Promise.all([B.allProgress(), B.submissions().catch(() => allSubs)]); renderOverview(); renderGrid(); } });
   }
 
   // ---------- tabs ----------
@@ -53,22 +53,25 @@
 
   // ---------- overview ----------
   function renderOverview() {
+    // pacing against the course calendar (js/pace.js); the same status each student sees on their dashboard
+    const pace = Object.fromEntries(students.map(s => [s.id, window.Pace.summary(prog[s.id] || {}, allSubs.filter(x => x.user_id === s.id))]));
     const n = students.length || 1;
     const avg = students.reduce((a, s) => a + sc(s.id).pct, 0) / n;
     const lv = i => students.reduce((a, s) => a + Object.values(prog[s.id] || {}).filter(v => v >= i).length, 0);
     $("#stats").innerHTML = [
-      ["Students", students.length], ["Average grade", pct(avg)],
+      ["Students", students.length], ["Average grade", pct(avg)], ["Behind schedule", students.filter(s => pace[s.id].status === "behind").length],
       ["Modules learned", lv(1)], ["Practiced", lv(2)], ["Mastered", lv(3)],
     ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
 
     const rows = students.map(s => {
-      const p = prog[s.id] || {}, r = sc(s.id);
+      const p = prog[s.id] || {}, r = sc(s.id), pc = pace[s.id];
       const c = i => window.SKILLS.filter(sk => (p[sk.id] || 0) >= i).length;
       return `<tr><td><button class="link" data-open="${s.id}">${esc(s.full_name || s.email)}</button></td><td>${esc(s.section || "")}</td>
+        <td><span class="pace-pill pace-${pc.status}" title="${pc.overdue.map(i => i.id + " " + i.label).join(", ")}">${window.Pace.LABEL[pc.status]}${pc.overdue.length ? ` · ${pc.overdue.length}` : ""}</span></td>
         <td>${c(1)}</td><td>${c(2)}</td><td>${c(3)}</td>
         <td>${r.lm} / ${r.lmTotal} · ${pct(r.lmPct)}</td><td>${r.pr} / ${r.prTotal} · ${pct(r.prPct)}</td></tr>`;
     }).join("");
-    $("#overview-table").innerHTML = `<table class="data"><thead><tr><th>Student</th><th>Section</th><th>Learn</th><th>Practice</th><th>Master</th><th>Learn + Master</th><th>Practice</th></tr></thead><tbody>${rows || "<tr><td colspan=7 class='muted'>No students yet. Add them under Roster and accounts.</td></tr>"}</tbody></table>`;
+    $("#overview-table").innerHTML = `<table class="data"><thead><tr><th>Student</th><th>Section</th><th title="Against the course calendar; the number is overdue items">Pace</th><th>Learn</th><th>Practice</th><th>Master</th><th>Learn + Master</th><th>Practice</th></tr></thead><tbody>${rows || "<tr><td colspan=8 class='muted'>No students yet. Add them under Roster and accounts.</td></tr>"}</tbody></table>`;
     $("#overview-table").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openStudent(b.dataset.open));
 
     const stuck = window.SKILLS.map(sk => {
