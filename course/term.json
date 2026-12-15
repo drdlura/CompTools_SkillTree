@@ -1,0 +1,14 @@
+{
+  "_about": "Semester-wide dates for EGN 1041C. Meeting-by-meeting dates are in schedule.json. Edit here, then run: python3 tools/build_calendar.py",
+  "term": "Spring 2027",
+  "start": "2027-01-11",
+  "end": "2027-04-25",
+  "class_days": "Tue/Thu",
+  "class_time": "1:30-2:45 pm",
+  "spring_break": ["2027-03-01", "2027-03-06"],
+  "midterm_review": "2027-03-09",
+  "midterm": "2027-03-11",
+  "block_deadlines": {"1": "2027-03-21", "2": "2027-04-25"},
+  "capstone": {"teams": "2027-03-14", "dataset": "2027-03-28", "proposal": "2027-04-18", "talks": "2027-04-22", "report": "2027-04-25"},
+  "finals": ["2027-04-27", "2027-04-29"]
+}

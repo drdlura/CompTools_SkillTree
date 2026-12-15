@@ -1,12 +1,12 @@
+// GENERATED FILE: do not edit. Change course/schedule.json or course/term.json, then run
+//   python3 tools/build_calendar.py
 // Spring 2027 course calendar for pacing ("on track / behind / ahead"). Nothing here needs upkeep during the semester:
 // every student's status is worked out in the browser from these dates and their own progress.
-// Dates follow the approved semester schedule (project files semester-plan/schedule.json):
 //   opens  : module opens, one week before its class
 //   cls    : the class meeting that discusses it
 //   due    : Learn and Practice target, Sunday 11:59 pm of the class week (same day as the weekly Canvas check-in)
 //   master : Mastery soft target, two weeks after "due" (never later than the block's hard deadline)
 //   block  : 1 = before the midterm, 2 = after. Hard deadline for everything in a block is BLOCKS[block].
-// To move a date, edit it here and push; students see the change on their next page load.
 window.CALENDAR = {
   start: "2027-01-11", end: "2027-04-25",
   BLOCKS: { 1: "2027-03-21", 2: "2027-04-25" },

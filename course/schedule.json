@@ -1,0 +1,270 @@
+[
+ {
+  "date": "2027-01-12",
+  "week": 1,
+  "meeting": 1,
+  "code": "C1",
+  "title": "Engineering data: lifecycle, types and reproducibility",
+  "opens": "2027-01-05",
+  "practice_due": "2027-01-17",
+  "mastery_target": "2027-01-31"
+ },
+ {
+  "date": "2027-01-14",
+  "week": 1,
+  "meeting": 2,
+  "code": "X1",
+  "title": "Spreadsheet foundations: references and formulas",
+  "opens": "2027-01-07",
+  "practice_due": "2027-01-17",
+  "mastery_target": "2027-01-31"
+ },
+ {
+  "date": "2027-01-19",
+  "week": 2,
+  "meeting": 3,
+  "code": "C2",
+  "title": "Measurement and data quality",
+  "opens": "2027-01-12",
+  "practice_due": "2027-01-24",
+  "mastery_target": "2027-02-07"
+ },
+ {
+  "date": "2027-01-21",
+  "week": 2,
+  "meeting": 4,
+  "code": "X2",
+  "title": "Functions and decision logic",
+  "opens": "2027-01-14",
+  "practice_due": "2027-01-24",
+  "mastery_target": "2027-02-07"
+ },
+ {
+  "date": "2027-01-26",
+  "week": 3,
+  "meeting": 5,
+  "code": "X3",
+  "title": "Organizing data: tables and lookups",
+  "opens": "2027-01-19",
+  "practice_due": "2027-01-31",
+  "mastery_target": "2027-02-14"
+ },
+ {
+  "date": "2027-01-28",
+  "week": 3,
+  "meeting": 6,
+  "code": "X4",
+  "title": "Engineering charts and trendlines",
+  "opens": "2027-01-21",
+  "practice_due": "2027-01-31",
+  "mastery_target": "2027-02-14"
+ },
+ {
+  "date": "2027-02-02",
+  "week": 4,
+  "meeting": 7,
+  "code": "C3",
+  "title": "Engineering visuals: choosing and designing charts",
+  "opens": "2027-01-26",
+  "practice_due": "2027-02-07",
+  "mastery_target": "2027-02-21"
+ },
+ {
+  "date": "2027-02-04",
+  "week": 4,
+  "meeting": 8,
+  "code": "X5",
+  "title": "Import and summarize: Power Query and pivot tables",
+  "opens": "2027-01-28",
+  "practice_due": "2027-02-07",
+  "mastery_target": "2027-02-21"
+ },
+ {
+  "date": "2027-02-09",
+  "week": 5,
+  "meeting": 9,
+  "code": "C4",
+  "title": "Vectors, matrices and linear systems",
+  "opens": "2027-02-02",
+  "practice_due": "2027-02-14",
+  "mastery_target": "2027-02-28"
+ },
+ {
+  "date": "2027-02-11",
+  "week": 5,
+  "meeting": 10,
+  "code": "X6",
+  "title": "What-if analysis and Solver",
+  "opens": "2027-02-04",
+  "practice_due": "2027-02-14",
+  "mastery_target": "2027-02-28"
+ },
+ {
+  "date": "2027-02-16",
+  "week": 6,
+  "meeting": 11,
+  "code": "C5",
+  "title": "Algorithmic thinking: flowcharts and pseudocode",
+  "opens": "2027-02-09",
+  "practice_due": "2027-02-21",
+  "mastery_target": "2027-03-07"
+ },
+ {
+  "date": "2027-02-18",
+  "week": 6,
+  "meeting": 12,
+  "code": "P1",
+  "title": "MATLAB fundamentals: scripts, variables and arrays",
+  "opens": "2027-02-11",
+  "practice_due": "2027-02-21",
+  "mastery_target": "2027-03-07"
+ },
+ {
+  "date": "2027-02-23",
+  "week": 7,
+  "meeting": 13,
+  "code": "P2",
+  "title": "Control flow: conditionals and loops",
+  "opens": "2027-02-16",
+  "practice_due": "2027-02-28",
+  "mastery_target": "2027-03-14"
+ },
+ {
+  "date": "2027-02-25",
+  "week": 7,
+  "meeting": 14,
+  "code": "P3",
+  "title": "User-defined functions",
+  "opens": "2027-02-18",
+  "practice_due": "2027-02-28",
+  "mastery_target": "2027-03-14"
+ },
+ {
+  "date": "2027-03-09",
+  "week": 8,
+  "meeting": 15,
+  "code": "REV",
+  "title": "Midterm integration: one problem, two tools"
+ },
+ {
+  "date": "2027-03-11",
+  "week": 8,
+  "meeting": null,
+  "code": "MID",
+  "title": "Midterm exam (in class)"
+ },
+ {
+  "date": "2027-03-16",
+  "week": 9,
+  "meeting": 16,
+  "code": "P4",
+  "title": "Plotting and figures",
+  "opens": "2027-03-09",
+  "practice_due": "2027-03-21",
+  "mastery_target": "2027-04-04"
+ },
+ {
+  "date": "2027-03-18",
+  "week": 9,
+  "meeting": 17,
+  "code": "P5",
+  "title": "Data files and tables",
+  "opens": "2027-03-11",
+  "practice_due": "2027-03-21",
+  "mastery_target": "2027-04-04"
+ },
+ {
+  "date": "2027-03-23",
+  "week": 10,
+  "meeting": 18,
+  "code": "C6",
+  "title": "Root finding and optimization",
+  "opens": "2027-03-16",
+  "practice_due": "2027-03-28",
+  "mastery_target": "2027-04-11"
+ },
+ {
+  "date": "2027-03-25",
+  "week": 10,
+  "meeting": 19,
+  "code": "P6",
+  "title": "Numerical methods: roots, optimization, integration and ODEs",
+  "opens": "2027-03-18",
+  "practice_due": "2027-03-28",
+  "mastery_target": "2027-04-11"
+ },
+ {
+  "date": "2027-03-30",
+  "week": 11,
+  "meeting": 20,
+  "code": "C7",
+  "title": "Statistics and distributions: describing data",
+  "opens": "2027-03-23",
+  "practice_due": "2027-04-04",
+  "mastery_target": "2027-04-18"
+ },
+ {
+  "date": "2027-04-01",
+  "week": 11,
+  "meeting": 21,
+  "code": "C8",
+  "title": "Regression and curve fitting",
+  "opens": "2027-03-25",
+  "practice_due": "2027-04-04",
+  "mastery_target": "2027-04-18"
+ },
+ {
+  "date": "2027-04-06",
+  "week": 12,
+  "meeting": 22,
+  "code": "P7",
+  "title": "Statistics and fitting in MATLAB",
+  "opens": "2027-03-30",
+  "practice_due": "2027-04-11",
+  "mastery_target": "2027-04-25"
+ },
+ {
+  "date": "2027-04-08",
+  "week": 12,
+  "meeting": 23,
+  "code": "C9",
+  "title": "Probability for engineers",
+  "opens": "2027-04-01",
+  "practice_due": "2027-04-11",
+  "mastery_target": "2027-04-25"
+ },
+ {
+  "date": "2027-04-13",
+  "week": 13,
+  "meeting": 24,
+  "code": "C10",
+  "title": "Inference: confidence intervals and hypothesis tests",
+  "opens": "2027-04-06",
+  "practice_due": "2027-04-18",
+  "mastery_target": "2027-05-02"
+ },
+ {
+  "date": "2027-04-15",
+  "week": 13,
+  "meeting": 25,
+  "code": "CAP",
+  "title": "Capstone: analyze and communicate a real dataset",
+  "opens": "2027-04-08",
+  "practice_due": "2027-04-18",
+  "mastery_target": "2027-05-02"
+ },
+ {
+  "date": "2027-04-20",
+  "week": 14,
+  "meeting": 26,
+  "code": "AI",
+  "title": "AI and LLMs as engineering tools"
+ },
+ {
+  "date": "2027-04-22",
+  "week": 14,
+  "meeting": 27,
+  "code": "TALKS",
+  "title": "Capstone lightning talks and course feedback"
+ }
+]
