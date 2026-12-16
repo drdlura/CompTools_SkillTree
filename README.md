@@ -1,8 +1,11 @@
 # EGN 1041C Computational Tools & Data Science
 
-The course's single source of truth. Every fact is edited in exactly one place in GitHub; everything else
-(the skill tree's calendar, the Canvas package, Supabase) is built from it. Nothing here needs Claude: an
-instructor can edit the files below and run one command, or let GitHub run it.
+The course's single source of truth for everything students can see. Every fact is edited in exactly one
+place; everything else (the skill tree's calendar, the Canvas package, Supabase) is built from it. Nothing
+here needs Claude: an instructor can edit the files below and run one command, or let GitHub run it.
+
+The one exception is the question banks: they hold the answers, so they are kept out of this public
+repository (see "Question banks" below).
 
 Site setup (GitHub Pages, Supabase, sign-ins) is in [SETUP.md](SETUP.md).
 
@@ -15,7 +18,7 @@ Site setup (GitHub Pages, Supabase, sign-ins) is in [SETUP.md](SETUP.md).
 | Week-page discussion text (hooks, big ideas, cases) | `course/meetings.json` | Canvas package |
 | Lecture slides | `decks/*.pptx` (edited directly, see below) | Course site, embedded in Canvas |
 | Modules, lessons, checks, videos, practice prompts | `js/skills.js`, `js/lessons.js`, `js/media.js`, `js/practice.js` | Skill tree site |
-| Question and mastery banks (with answers) | private repo `comptools_course_private` | Supabase, loaded automatically |
+| Question and mastery banks (with answers) | kept privately by the instructors, not in this repo | Supabase, loaded by hand |
 
 Never edit `js/calendar.js`, `decks/text/` or anything in `build/` by hand: they are generated.
 
@@ -58,6 +61,20 @@ Run from the repository root. Python 3.9+; the deck tool also needs `pip install
 
 GitHub also builds the Canvas package on every push: Actions > Course checks > the latest run >
 Artifacts > canvas-package.
+
+## Question banks
+
+The Level 1 check bank and the Level 3 mastery bank are plain text files kept privately by the instructors
+(format: `## MODULE LESSON`, then `Q:`, `*` correct option, `-` wrong options, `W:` explanation). Never commit
+them here: this repository is public. To load an edited bank into Supabase:
+
+```
+python3 tools/build_question_bank.py <check bank folder> > question-bank.sql
+python3 tools/build_question_bank.py --mastery <mastery bank folder> > mastery-bank.sql
+```
+
+Paste each file into Supabase > SQL Editor and run it. Rerunning is safe: it replaces the bank and never
+touches student scores.
 
 ## Changing a date
 
