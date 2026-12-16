@@ -45,7 +45,11 @@
 </main>
 
 <main id="app" class="app" hidden>
-  <section class="tree-wrap">
+  <section class="tree-wrap" id="tree-wrap">
+    <button class="tree-rail" id="tree-show" type="button" aria-controls="tree-wrap" aria-expanded="false" title="Show the skill tree">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="5" cy="19" r="2.6"/><circle cx="19" cy="19" r="2.6"/><circle cx="12" cy="13" r="2.6"/><path d="M12 6.6v3.8M10.3 14.8 6.7 17.2M13.7 14.8l3.6 2.4"/></svg>
+      <span>Show skill tree</span>
+    </button>
     <div class="tree-tools">
       <div class="legend">
         <span><i class="dot locked"></i>Locked</span><span><i class="dot ready"></i>Ready</span>
@@ -54,6 +58,7 @@
       </div>
       <div class="zoom" role="group" aria-label="Zoom the tree">
         <button class="zbtn" data-z="-1" aria-label="Zoom out">−</button><button class="zbtn" data-z="0" aria-label="Fit to width">Fit</button><button class="zbtn" data-z="1" aria-label="Zoom in">+</button>
+        <button class="zbtn tree-hide" id="tree-hide" type="button" aria-controls="tree-wrap" aria-expanded="true" title="Hide the tree so the module has more room">« Hide tree</button>
       </div>
     </div>
     <div id="tree" class="tree"></div>

@@ -103,6 +103,21 @@
     $("#tree").style.width = (zoom * 100) + "%";
   }));
 
+  // collapse the tree to a slim rail so the open module gets the page; the choice is remembered in this browser
+  const TREE_KEY = "skilltree.treeCollapsed";
+  function setTreeCollapsed(on, focus) {
+    $("#app").classList.toggle("tree-collapsed", on);
+    $("#tree-show").setAttribute("aria-expanded", String(!on));
+    $("#tree-hide").setAttribute("aria-expanded", String(!on));
+    try { localStorage.setItem(TREE_KEY, on ? "1" : "0"); } catch (e) { /* private mode: just don't remember */ }
+    if (focus) $(on ? "#tree-show" : "#tree-hide").focus();
+  }
+  let collapsedPref = false;
+  try { collapsedPref = localStorage.getItem(TREE_KEY) === "1"; } catch (e) { /* ignore */ }
+  setTreeCollapsed(collapsedPref);
+  $("#tree-hide").addEventListener("click", () => setTreeCollapsed(true, true));
+  $("#tree-show").addEventListener("click", () => setTreeCollapsed(false, true));
+
   function toast(text) {
     const t = document.createElement("div"); t.className = "toast"; t.textContent = text;
     document.body.appendChild(t); setTimeout(() => t.classList.add("show"), 20);
