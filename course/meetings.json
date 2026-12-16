@@ -1,0 +1,1982 @@
+[
+ {
+  "hook_title": "16,000 COVID cases that disappeared",
+  "hook": [
+   "Oct 2020: England's test-and-trace pipeline loaded lab CSV files into an old .xls template.",
+   "The .xls format stops at 65,536 rows. Nearly 16,000 positive cases were silently cut off.",
+   "Nobody's math was wrong. The data's container and lifecycle were."
+  ],
+  "open_q": "What would you need to know about a dataset before you trust a decision made from it?",
+  "ideas": [
+   [
+    "Data has a lifecycle",
+    [
+     "Collect, store, clean, analyze, share, archive: every step can lose or change data.",
+     "Raw data is read-only; every change happens in a copy you can trace."
+    ],
+    "Where in the lifecycle did the COVID pipeline fail?"
+   ],
+   [
+    "Types decide what math is legal",
+    [
+     "Nominal, ordinal, interval, ratio: you can average a temperature but not a sensor ID.",
+     "Software types matter too: text vs. number vs. date, integer vs. floating point."
+    ],
+    "Is a zip code a number? What breaks if software thinks it is?"
+   ],
+   [
+    "Reproducible means someone else can redo it",
+    [
+     "Data dictionary, units, file naming, a README.",
+     "If you can't rerun it next semester, it isn't finished."
+    ],
+    "What would a stranger need to redo your last lab report's analysis?"
+   ]
+  ],
+  "demo": [
+   "Open a raw bridge strain-gauge CSV; save a working copy, never edit the original.",
+   "Show a column of IDs that Excel turned into numbers and dates.",
+   "Write a 5-line data dictionary: name, type, units, meaning, allowed range."
+  ],
+  "case": {
+   "title": "The bridge monitoring archive",
+   "text": "A city has 10 years of strain-gauge data from a bridge, in 3,600 files named by three different technicians. An engineer must decide whether the bridge needs a load restriction.",
+   "prompt": "List the three questions you would ask about this data before analyzing anything.",
+   "debrief": [
+    "Units and calibration history of each gauge",
+    "What changed when technicians changed (naming, sampling rate, sensor swaps)",
+    "Gaps and how missing values were recorded"
+   ]
+  },
+  "snags": [
+   "Confusing file type (.csv) with data type (number, text)",
+   "Editing raw data in place",
+   "Thinking reproducibility only matters in research labs"
+  ],
+  "code": "C1",
+  "meeting": 1,
+  "title": "Engineering data: lifecycle, types and reproducibility",
+  "branch": "ds",
+  "module": "C1",
+  "lessons": [
+   "What data science is and the data lifecycle",
+   "Data types and file formats",
+   "Reproducible analysis and documentation"
+  ],
+  "objectives": [
+   "Name the stages of the data lifecycle",
+   "Identify numeric, text, logical, date and categorical data and pick a file format",
+   "Organize raw data, scripts and results so someone else can rerun the analysis",
+   "Avoid traps such as numbers stored as text and ambiguous dates"
+  ],
+  "practice": {
+   "title": "Bridge sensor log: data types and a data dictionary",
+   "mins": 40,
+   "ai": "AI allowed, with disclosure (model, prompt, how you verified)"
+  }
+ },
+ {
+  "hook_title": "One reference, one wrong answer",
+  "hook": [
+   "2012: a bank's risk model in Excel divided by a sum where it should have used an average.",
+   "Risk looked about half as large as it was; the trading loss passed $6 billion.",
+   "Formulas that copy the wrong way look exactly like formulas that copy the right way."
+  ],
+  "open_q": "When you fill a formula down 1,000 rows, how do you know every row is right?",
+  "ideas": [
+   [
+    "One constant, one cell",
+    [
+     "Conversion factors and pipe diameters live in labeled cells with units, never typed into formulas.",
+     "Change it once, every result updates."
+    ],
+    "What happens to a workbook with 0.0254 typed into 40 formulas when the spec changes?"
+   ],
+   [
+    "References move unless you pin them",
+    [
+     "Relative (A2), absolute ($B$1), mixed ($A2, A$2).",
+     "Predict the copied formula before you press Enter."
+    ],
+    "Build a multiplication table with one formula. Which reference type do you need?"
+   ],
+   [
+    "Check against a hand calculation",
+    [
+     "Excel follows its own precedence: =-2^2 is 4, not -4.",
+     "Spot-check one row by hand; use parentheses to state your intent."
+    ],
+    "What does =2+3*4^2 give, and how would you make it give 400?"
+   ]
+  ],
+  "demo": [
+   "Import a data-logger CSV of flow in gpm; keep the raw sheet untouched.",
+   "Put constants in a labeled block; convert to m3/s with absolute references.",
+   "Copy the formula, then use Show Formulas (Ctrl+`) to check every row moved correctly."
+  ],
+  "case": {
+   "title": "The shared unit-conversion sheet",
+   "text": "Your team's spreadsheet converts sensor readings from psi to kPa. A teammate found that rows 2-50 are right but rows 51-400 are off by a factor that drifts.",
+   "prompt": "What is the most likely formula mistake, and how would you prove it in under a minute?",
+   "debrief": [
+    "A relative reference to the conversion constant that shifted when copied",
+    "Show Formulas or click a bad cell and look at its referenced cell",
+    "Fix with $ and a single named constant cell"
+   ]
+  },
+  "snags": [
+   "Forgetting $ on constants",
+   "Operator precedence with negative numbers",
+   "Mixing up .xlsx and .csv when saving (formulas lost)"
+  ],
+  "code": "X1",
+  "meeting": 2,
+  "title": "Spreadsheet foundations: references and formulas",
+  "branch": "excel",
+  "module": "X1",
+  "lessons": [
+   "Excel interface and file types",
+   "Cell referencing: relative, absolute, mixed",
+   "Formulas and order of operations"
+  ],
+  "objectives": [
+   "Keep raw data separate from analysis and pick the right file type (.xlsx, .xlsm, .csv)",
+   "Predict how relative, absolute and mixed references change when copied",
+   "Apply Excel's operator precedence and use parentheses to enforce intent",
+   "Check a formula against a hand calculation"
+  ],
+  "practice": {
+   "title": "Pump test log: flow velocity and Reynolds number",
+   "mins": 45,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "A $327 million units mismatch",
+  "hook": [
+   "1999: Mars Climate Orbiter software sent thruster impulse in pound-force seconds; navigation expected newton-seconds.",
+   "The error was a factor of 4.45. The orbiter flew too low and was lost.",
+   "Every check that mattered was a data-quality check nobody ran."
+  ],
+  "open_q": "Your sensor reads 0.000 for an hour. Is that a measurement?",
+  "ideas": [
+   [
+    "Accuracy is not precision",
+    [
+     "Accuracy: close to the true value. Precision: repeatable. Resolution: smallest step.",
+     "A miscalibrated gauge can be very precise and always wrong."
+    ],
+    "Draw four targets: which is precise but not accurate?"
+   ],
+   [
+    "Know your data's failure modes",
+    [
+     "Missing values, sentinel values (0, -999), spikes, flat lines, unit changes, duplicates.",
+     "Plot first: most data problems are visible in one time-series chart."
+    ],
+    "What would an unplugged thermocouple look like in a plot?"
+   ],
+   [
+    "Fix transparently",
+    [
+     "Flag, don't delete. Keep a log of what you changed and why.",
+     "Report values with sensible significant figures and units."
+    ],
+    "Is it ever okay to delete an outlier? What has to be true first?"
+   ]
+  ],
+  "demo": [
+   "Plot a thermocouple log and find the flat-line, the spike and the -999s by eye.",
+   "Add a flag column with IF tests instead of deleting rows.",
+   "Summarize before and after cleaning; note how the mean moves."
+  ],
+  "case": {
+   "title": "Two labs, one part",
+   "text": "Lab A measures a shaft at 25.012 mm with a caliper (0.01 mm resolution). Lab B reports 25.0 mm with a micrometer and says the part is out of a 25.000 +/- 0.010 mm spec.",
+   "prompt": "Which measurement do you trust more, and what extra information would settle it?",
+   "debrief": [
+    "Resolution and calibration of each instrument",
+    "Number of repeated readings and their spread",
+    "Temperature (thermal expansion) and units/rounding in the report"
+   ]
+  },
+  "snags": [
+   "Treating sentinel values as real data",
+   "Reporting 8 decimal places from a 2-decimal instrument",
+   "Deleting data without a record"
+  ],
+  "code": "C2",
+  "meeting": 3,
+  "title": "Measurement and data quality",
+  "branch": "ds",
+  "module": "C2",
+  "lessons": [
+   "Units, significant figures and measurement uncertainty",
+   "Data quality: missing values, outliers, errors"
+  ],
+  "objectives": [
+   "Carry units through calculations and report sensible precision",
+   "Distinguish accuracy, precision and Type A and Type B uncertainty",
+   "Flag outliers with the 1.5×IQR rule and decide what to do with them",
+   "Document every cleaning step and keep the raw data"
+  ],
+  "practice": {
+   "title": "Thermocouple log: find and fix the data problems",
+   "mins": 50,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "Pass or fail, 10,000 times a day",
+  "hook": [
+   "A machine shop checks every shaft against its tolerance before it ships.",
+   "A person with a calculator checks 50 an hour. One IF formula checks the whole lot instantly.",
+   "The hard part is not the formula. It is getting the logic right at the edges."
+  ],
+  "open_q": "If the spec is 25.00 +/- 0.05 mm, is a 25.05 part in or out?",
+  "ideas": [
+   [
+    "Summaries answer 'how is the process doing?'",
+    [
+     "AVERAGE, STDEV.S, MIN, MAX, COUNT vs. COUNTA.",
+     "Conditional versions: COUNTIF, SUMIF, AVERAGEIF."
+    ],
+    "Which function tells you how many parts failed?"
+   ],
+   [
+    "Logic answers 'what do we do with this part?'",
+    [
+     "IF(test, yes, no); AND and OR combine tests.",
+     "IFS or nested IF for more than two outcomes; order the tests from most to least specific."
+    ],
+    "Write the test for 'reject if under 24.95 or over 25.05'."
+   ],
+   [
+    "Edges are where logic breaks",
+    [
+     "< vs <= at the tolerance limit; blanks and text in number columns.",
+     "Test with values on, just inside and just outside each limit."
+    ],
+    "Which three test values would you use to check your formula?"
+   ]
+  ],
+  "demo": [
+   "Shaft diameter data: mean, standard deviation, count in and out of spec.",
+   "Build a PASS/FAIL/REWORK flag with IFS; show a wrong test order giving wrong answers.",
+   "Conditional formatting to make failures visible."
+  ],
+  "case": {
+   "title": "Rework or scrap?",
+   "text": "Oversize shafts can be reground (rework); undersize ones are scrap. A part exactly at 25.05 mm passed last month but your new formula flags it.",
+   "prompt": "Write the decision rule in words first, then decide what the boundary should be and who decides it.",
+   "debrief": [
+    "Boundary choice is an engineering/spec decision, not an Excel one",
+    "Write rules in words, then translate",
+    "Test boundary values explicitly"
+   ]
+  },
+  "snags": [
+   "COUNT ignores text, COUNTA counts it",
+   "Nested IF in the wrong order",
+   "Comparing text that looks like a number"
+  ],
+  "code": "X2",
+  "meeting": 4,
+  "title": "Functions and decision logic",
+  "branch": "excel",
+  "module": "X2",
+  "lessons": [
+   "Built-in functions (SUM, AVERAGE, MIN, MAX, COUNT)",
+   "Logical functions (IF, AND, OR, nested IF)"
+  ],
+  "objectives": [
+   "Pick the right summary or conditional function (COUNTIF, SUMIF, AVERAGEIF)",
+   "Write IF tests combined with AND and OR",
+   "Nest IF or use IFS, and order the tests correctly",
+   "Flag out-of-tolerance readings automatically"
+  ],
+  "practice": {
+   "title": "Quality control on machined shafts",
+   "mins": 45,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "SEPT2 is not September 2nd",
+  "hook": [
+   "Genetics researchers found about 1 in 5 papers with Excel gene lists had names auto-converted to dates.",
+   "The fix was not better typing. It was a tidy table with proper column types.",
+   "Engineering material tables have the same risks: one bad cell, many wrong designs."
+  ],
+  "open_q": "What makes a table 'tidy'?",
+  "ideas": [
+   [
+    "One row per observation, one column per variable",
+    [
+     "One header row, no merged cells, no color as data.",
+     "Store data once; look it up everywhere else."
+    ],
+    "What's wrong with a sheet that uses yellow fill to mean 'heat-treated'?"
+   ],
+   [
+    "Excel Tables grow with your data",
+    [
+     "Structured references (Table[Column]) read like English.",
+     "Sort and filter whole records, never single columns."
+    ],
+    "What happens to a material list if you sort only the grade column?"
+   ],
+   [
+    "Lookups replace retyping",
+    [
+     "XLOOKUP (or INDEX-MATCH) finds a value by key; VLOOKUP breaks when columns move.",
+     "#N/A usually means a mismatch: spaces, text vs. number, a typo."
+    ],
+    "Why is XLOOKUP safer than VLOOKUP when someone inserts a column?"
+   ]
+  ],
+  "demo": [
+   "Convert a materials range to a Table; add a row and watch formulas extend.",
+   "XLOOKUP yield strength from a steel grade; then break it with a trailing space.",
+   "Use TRIM and VALUE to fix the lookup."
+  ],
+  "case": {
+   "title": "The design calc that used the wrong steel",
+   "text": "A bracket calculation pulled yield strength for 'A36 ' (with a trailing space) and got #N/A; someone replaced the formula with a typed value from memory.",
+   "prompt": "What two process changes stop this from happening again?",
+   "debrief": [
+    "Data validation dropdown for the grade input",
+    "Clean keys (TRIM) and never overwrite a formula with a typed value",
+    "Show the source table and revision on the calc sheet"
+   ]
+  },
+  "snags": [
+   "VLOOKUP approximate match by default",
+   "Sorting one column",
+   "Merged header cells breaking tables"
+  ],
+  "code": "X3",
+  "meeting": 5,
+  "title": "Organizing data: tables and lookups",
+  "branch": "excel",
+  "module": "X3",
+  "lessons": [
+   "Structured tables, sorting and filtering",
+   "Lookups (XLOOKUP, VLOOKUP, INDEX-MATCH)"
+  ],
+  "objectives": [
+   "Lay out data with one row per observation and one header row",
+   "Convert ranges to Tables, then sort and filter without breaking records",
+   "Look up values with XLOOKUP, VLOOKUP and INDEX-MATCH",
+   "Fix common lookup failures (#N/A, text vs. number, extra spaces)"
+  ],
+  "practice": {
+   "title": "Material lookup and factor of safety",
+   "mins": 50,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "The slope is the material",
+  "hook": [
+   "In a tensile test, the slope of the elastic part of the stress-strain curve is Young's modulus.",
+   "Pick a line chart instead of a scatter, and Excel spaces the points evenly; the slope becomes meaningless.",
+   "Charts are measurement tools, not decorations."
+  ],
+  "open_q": "Why does a line chart and a scatter chart of the same data give different trendlines?",
+  "ideas": [
+   [
+    "Scatter for x-y data, line for categories or evenly spaced time",
+    [
+     "A line chart treats x as labels 1, 2, 3...",
+     "Engineering data with a measured x is almost always a scatter."
+    ],
+    "Which chart for monthly energy use? For stress vs. strain?"
+   ],
+   [
+    "A trendline is a model; physics decides its form",
+    [
+     "Linear, power, exponential, polynomial: pick from the physics, not the highest R squared.",
+     "Force through zero only when physics says y = 0 at x = 0."
+    ],
+    "Should a spring's force-extension fit pass through zero?"
+   ],
+   [
+    "Label like someone else will act on it",
+    [
+     "Axis titles with units, readable ticks, the equation shown with sensible digits.",
+     "Fit only the region where the model applies (elastic region only)."
+    ],
+    "What's missing from a chart titled 'Chart 1' with axes 'Series1'?"
+   ]
+  ],
+  "demo": [
+   "Same stress-strain data as line vs. scatter; compare trendline slopes.",
+   "Fit only the elastic region; display the equation and R squared.",
+   "Format axes with units and a meaningful title."
+  ],
+  "case": {
+   "title": "The mystery circuit element",
+   "text": "A data logger recorded voltage and current across an unknown element. A linear fit gives R squared = 0.97, a power fit gives 0.99.",
+   "prompt": "Which fit do you report, and what would make you confident the element is (or isn't) a resistor?",
+   "debrief": [
+    "Look at residuals and the shape, not just R squared",
+    "Physics: a resistor is linear through the origin; a diode or lamp is not",
+    "Check whether the intercept makes physical sense"
+   ]
+  },
+  "snags": [
+   "Line chart for x-y data",
+   "Fitting the whole curve when only part is linear",
+   "Trusting R squared alone"
+  ],
+  "code": "X4",
+  "meeting": 6,
+  "title": "Engineering charts and trendlines",
+  "branch": "excel",
+  "module": "X4",
+  "lessons": [
+   "Engineering charts and trendlines"
+  ],
+  "objectives": [
+   "Choose scatter vs. line vs. bar charts for engineering data",
+   "Label axes with quantities and units",
+   "Add a trendline with its equation and R², and set the intercept when physics requires it",
+   "Spot overfitting and risky extrapolation"
+  ],
+  "practice": {
+   "title": "Data logger: what is the mystery element?",
+   "mins": 45,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "The chart that didn't stop a launch",
+  "hook": [
+   "Jan 1986: engineers argued the night before the Challenger launch that cold weakened the O-rings.",
+   "Their charts showed the data, but not in a way that made the temperature trend obvious.",
+   "A scatter of O-ring damage vs. temperature makes the risk at 31 F hard to miss (Tufte's famous redraw)."
+  ],
+  "open_q": "What is the one sentence your chart should make obvious?",
+  "ideas": [
+   [
+    "Pick the chart from the question",
+    [
+     "Compare categories: bar. Trend over time: line. Relationship: scatter. Distribution: histogram or box plot.",
+     "Pie charts only for a few parts of one whole, if at all."
+    ],
+    "Which chart shows whether hotter days cause more motor failures?"
+   ],
+   [
+    "Honest axes and encodings",
+    [
+     "Bars start at zero; truncated axes exaggerate small differences.",
+     "Avoid rainbow color maps and 3-D effects; use color to highlight, not decorate."
+    ],
+    "When is a non-zero y-axis acceptable?"
+   ],
+   [
+    "Design for the reader's decision",
+    [
+     "Title states the finding; label units; remove chart junk.",
+     "Direct labels beat legends; one message per figure."
+    ],
+    "Rewrite 'Results' as a title that states the finding."
+   ]
+  ],
+  "demo": [
+   "Take one motor-test dataset and draw it four ways; vote on which answers the question.",
+   "Fix a truncated bar chart and a rainbow heat map.",
+   "Turn a default Excel chart into a report-ready figure in five changes."
+  ],
+  "case": {
+   "title": "Design review figure",
+   "text": "Your team must convince a manager that supplier B's bearings fail earlier. You have failure times for 40 bearings from each supplier.",
+   "prompt": "Sketch the figure you'd bring. What chart, what title, what one comparison does it make obvious?",
+   "debrief": [
+    "Box plots or overlaid histograms/ECDFs of failure time by supplier",
+    "Title states the finding with numbers",
+    "Same axis scale, units, sample sizes shown"
+   ]
+  },
+  "snags": [
+   "Picking charts by what looks nice",
+   "Legends far from the data",
+   "Two y-axes that imply false correlation"
+  ],
+  "code": "C3",
+  "meeting": 7,
+  "title": "Engineering visuals: choosing and designing charts",
+  "branch": "ds",
+  "module": "C3",
+  "lessons": [
+   "Choosing and designing engineering visuals"
+  ],
+  "objectives": [
+   "Match chart type to the message (distribution, trend, relationship, comparison)",
+   "Label axes with quantities and units and use honest scales",
+   "Use color-blind-safe, sequential or diverging color schemes",
+   "Remove clutter and show uncertainty"
+  ],
+  "practice": {
+   "title": "Motor test results: pick the right charts",
+   "mins": 45,
+   "ai": "Limited AI use, with disclosure (see the practice page)"
+  }
+ },
+ {
+  "hook_title": "Every month, the same mess",
+  "hook": [
+   "A plant's maintenance system exports a log every month: text dates, 'N/A' cells, machine names typed three ways.",
+   "Cleaning it by hand takes a day and is never done the same way twice.",
+   "Power Query records the cleaning once; a pivot table answers the manager in seconds."
+  ],
+  "open_q": "What's the difference between cleaning data and documenting how you cleaned it?",
+  "ideas": [
+   [
+    "Import as a repeatable recipe",
+    [
+     "Power Query steps: change type, replace values, trim, split, remove errors.",
+     "Next month: Refresh, not redo."
+    ],
+    "Why is a recorded recipe better than a careful person?"
+   ],
+   [
+    "Pivot tables summarize without formulas",
+    [
+     "Rows, columns, values, filters; count vs. sum vs. average.",
+     "Drill down to check a number against the raw rows."
+    ],
+    "Downtime by machine and month: what goes in rows, columns, values?"
+   ],
+   [
+    "Summaries can mislead",
+    [
+     "Sum of averages, counting blanks, double-counted rows after a merge.",
+     "Always reconcile totals with the raw data."
+    ],
+    "Total downtime in the pivot doesn't match the raw sum. Where do you look?"
+   ]
+  ],
+  "demo": [
+   "Load a messy maintenance CSV into Power Query; fix dates, N/A and names.",
+   "Build a pivot of downtime by machine and month; add a pivot chart.",
+   "Drop in next month's file and refresh."
+  ],
+  "case": {
+   "title": "Which machine do we replace?",
+   "text": "The pivot shows Press 3 has the most downtime hours. Press 3 also ran twice as many shifts as any other machine.",
+   "prompt": "Is Press 3 the worst machine? What would you put in the pivot to answer fairly?",
+   "debrief": [
+    "Normalize: downtime per operating hour or per shift",
+    "Look at counts vs. durations (many short vs. few long failures)",
+    "Check data quality for Press 3 entries"
+   ]
+  },
+  "snags": [
+   "Editing the source data after loading",
+   "Values summarized as Count instead of Sum",
+   "Dates imported as text"
+  ],
+  "code": "X5",
+  "meeting": 8,
+  "title": "Import and summarize: Power Query and pivot tables",
+  "branch": "excel",
+  "module": "X5",
+  "lessons": [
+   "Data import and export, Power Query",
+   "Pivot tables"
+  ],
+  "objectives": [
+   "Import CSV data with the right delimiters and data types",
+   "Record cleaning steps in Power Query and refresh them on new data",
+   "Append and merge queries, and unpivot wide data",
+   "Summarize data by category with a pivot table and refresh it"
+  ],
+  "practice": {
+   "title": "Campus energy meters: import, clean and pivot",
+   "mins": 55,
+   "ai": "Limited AI use, with disclosure (see the practice page)"
+  }
+ },
+ {
+  "hook_title": "Every truss is a matrix",
+  "hook": [
+   "A roof truss with 20 joints gives 40 equilibrium equations in 40 unknown forces.",
+   "By hand that's weeks of algebra. As Ax = b, it's one line in Excel or MATLAB.",
+   "The skill is setting it up correctly and knowing when the answer can't be trusted."
+  ],
+  "open_q": "What do a truss, a circuit and a chemical mixing problem have in common?",
+  "ideas": [
+   [
+    "Vectors and matrices are organized numbers",
+    [
+     "A vector holds a list (forces, currents); a matrix holds coefficients.",
+     "Matrix multiplication: rows times columns, so the inner dimensions must match."
+    ],
+    "Can you multiply a 3x2 matrix by a 3x1 vector? Why not?"
+   ],
+   [
+    "Linear systems: Ax = b",
+    [
+     "Each row is one equation (a joint, a loop); each column one unknown.",
+     "Solve with x = A^-1 b (MMULT/MINVERSE in Excel) or A\\b in MATLAB."
+    ],
+    "Which row of A comes from Kirchhoff's voltage law around loop 2?"
+   ],
+   [
+    "Not every system has one answer",
+    [
+     "Singular (determinant 0): redundant or missing equations.",
+     "Ill-conditioned: tiny data changes swing the answer; always check A x against b."
+    ],
+    "What does a zero determinant tell you about a truss?"
+   ]
+  ],
+  "demo": [
+   "Write a 3-loop circuit as Ax = b; solve with MINVERSE and MMULT in Excel.",
+   "Check by multiplying A x and comparing to b.",
+   "Make the matrix singular by duplicating an equation and show the error."
+  ],
+  "case": {
+   "title": "The bridge model that 'solved'",
+   "text": "A student's truss model returns member forces of 10^14 N for a footbridge carrying a 5 kN load.",
+   "prompt": "What went wrong, and what two checks would have caught it before the answer reached a report?",
+   "debrief": [
+    "Nearly singular matrix: mechanism or missing support/equation",
+    "Check determinant or condition number; check A x = b",
+    "Sanity check: forces should be on the order of the load"
+   ]
+  },
+  "snags": [
+   "Mixing up element-wise and matrix multiplication",
+   "Entering array formulas wrongly in Excel",
+   "Trusting an answer without back-substitution"
+  ],
+  "code": "C4",
+  "meeting": 9,
+  "title": "Vectors, matrices and linear systems",
+  "branch": "ds",
+  "module": "C4",
+  "lessons": [
+   "Vectors and matrix multiplication",
+   "Matrix functions (MMULT, MINVERSE, TRANSPOSE)"
+  ],
+  "objectives": [
+   "Compute dot products and matrix products, and check dimensions",
+   "Write a system of equations as Ax = b",
+   "Solve Ax = b in Excel with MMULT and MINVERSE",
+   "Recognize singular matrices and check a solution"
+  ],
+  "practice": {
+   "title": "Three-loop circuit: solve for the mesh currents",
+   "mins": 45,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "Working backward from the answer",
+  "hook": [
+   "A designer knows the target, 2 m/s in a pipe, and needs the diameter that delivers it.",
+   "Another needs the cheapest mix of materials that still meets strength and weight limits.",
+   "Goal Seek answers the first; Solver answers the second."
+  ],
+  "open_q": "When do you know the answer you want but not the input that gives it?",
+  "ideas": [
+   [
+    "What-if: change inputs, watch outputs",
+    [
+     "Scenario Manager and Data Tables show many cases at once.",
+     "Good for sensitivity: which input matters most?"
+    ],
+    "Which input to a pipe flow calc would you vary first, and why?"
+   ],
+   [
+    "Goal Seek: one input, one target",
+    [
+     "Iterates a single cell until a formula hits a value.",
+     "Needs a sensible starting guess; can land on the wrong root."
+    ],
+    "Why might Goal Seek return a negative diameter?"
+   ],
+   [
+    "Solver: optimize with constraints",
+    [
+     "Objective (min cost), decision variables (amounts), constraints (strength >= limit, amounts >= 0).",
+     "Nonlinear problems can have several local optima; try different starts."
+    ],
+    "What's the objective, the variables and the constraints in a beam material choice?"
+   ]
+  ],
+  "demo": [
+   "Goal Seek the pipe diameter for 2 m/s at a given flow.",
+   "A two-way Data Table of velocity vs. diameter and flow.",
+   "Solver: minimum-cost alloy blend with strength and density constraints."
+  ],
+  "case": {
+   "title": "The 'optimal' design nobody can build",
+   "text": "Solver says the lowest-cost tank uses a wall thickness of 0.37 mm and a radius of 11.2 m.",
+   "prompt": "Why might this answer be useless, and how would you change the Solver model?",
+   "debrief": [
+    "Missing constraints: minimum gauge, available sizes, site limits",
+    "Integer or discrete choices (standard thicknesses)",
+    "Check sensitivity: is the cost curve flat near the optimum?"
+   ]
+  },
+  "snags": [
+   "Forgetting non-negativity constraints",
+   "Goal Seek on a cell with no formula path to the target",
+   "Not saving Solver models/scenarios"
+  ],
+  "code": "X6",
+  "meeting": 10,
+  "title": "What-if analysis and Solver",
+  "branch": "excel",
+  "module": "X6",
+  "lessons": [
+   "What-if analysis: Goal Seek and Data Tables",
+   "Solver for simple optimization"
+  ],
+  "objectives": [
+   "Use Goal Seek to hit a target value",
+   "Build one- and two-variable Data Tables",
+   "Set up a Solver model: objective, variable cells and constraints",
+   "Choose Simplex LP or GRG Nonlinear and read the Answer Report"
+  ],
+  "practice": {
+   "title": "Launch design with Goal Seek, a Data Table and Solver",
+   "mins": 55,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "Draw it before you code it",
+  "hook": [
+   "A tank-level controller: read the level, open the valve if low, close it if high, repeat.",
+   "Four decisions and a loop. Get one condition backward and the tank overflows.",
+   "Flowcharts catch the backward condition on paper, where it costs nothing."
+  ],
+  "open_q": "Write the steps to make toast so precisely a robot could do it. What did you forget?",
+  "ideas": [
+   [
+    "Algorithms are sequence, selection and repetition",
+    [
+     "Every program is built from steps, decisions and loops.",
+     "Inputs, outputs and a clear stopping condition."
+    ],
+    "What is the stopping condition for a thermostat?"
+   ],
+   [
+    "Flowcharts and pseudocode are design documents",
+    [
+     "Standard symbols: start/end, process, decision, input/output.",
+     "Pseudocode: plain-language steps that map line-for-line to code."
+    ],
+    "Translate one decision diamond into an IF line of pseudocode."
+   ],
+   [
+    "Trace it with test values",
+    [
+     "Walk through the logic with a table of variable values.",
+     "Test the edges: exactly at the setpoint, sensor failure, first and last loop."
+    ],
+    "What should a controller do when the level sensor reports nothing?"
+   ]
+  ],
+  "demo": [
+   "Flowchart a traffic light or thermostat live with student input.",
+   "Convert it to pseudocode.",
+   "Trace it with a table of test inputs and find the bug."
+  ],
+  "case": {
+   "title": "The pump that never stops",
+   "text": "A sump pump controller turns on above 80 cm and off below 80 cm. In testing, the pump switches on and off 30 times a minute.",
+   "prompt": "What is wrong with the logic, and how would you redraw it?",
+   "debrief": [
+    "No hysteresis/deadband: on at 80, off at 60",
+    "A state variable (pump on/off) is part of the decision",
+    "Edge-case tests reveal chattering"
+   ]
+  },
+  "snags": [
+   "Loops with no exit",
+   "Decisions with more than two exits",
+   "Pseudocode that is really vague prose"
+  ],
+  "code": "C5",
+  "meeting": 11,
+  "title": "Algorithmic thinking: flowcharts and pseudocode",
+  "branch": "ds",
+  "module": "C5",
+  "lessons": [
+   "Flowcharts for engineering problems",
+   "Pseudocode and conditional logic"
+  ],
+  "objectives": [
+   "Use standard flowchart symbols for process, decision, input/output and start/end",
+   "Write clear pseudocode with IF/ELSE and loops",
+   "Combine conditions with AND, OR and NOT",
+   "Trace logic by hand with test values below, at and above each boundary"
+  ],
+  "practice": {
+   "title": "Tank level controller: flowchart, pseudocode and a trace",
+   "mins": 50,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "Same table, ten lines, a million rows",
+  "hook": [
+   "The unit-conversion workbook from week 1 has 400 rows and 400 copied formulas.",
+   "In MATLAB, one line converts the whole column, and the same script runs on a million rows.",
+   "Scripts are the record of what you did; there is no hidden cell."
+  ],
+  "open_q": "What can a script do that a spreadsheet can't, and what does a spreadsheet do better?",
+  "ideas": [
+   [
+    "The MATLAB workspace",
+    [
+     "Command window vs. script; variables live in the workspace.",
+     "Semicolons suppress output; comments (%) explain why."
+    ],
+    "Why write a script instead of typing in the command window?"
+   ],
+   [
+    "Everything is an array",
+    [
+     "Create vectors with [ ], colon (1:0.5:10) and linspace.",
+     "Index with v(3), v(end), v(2:5); MATLAB starts counting at 1."
+    ],
+    "What does v(end-1) return?"
+   ],
+   [
+    "Element-wise vs. matrix math",
+    [
+     "* is matrix multiply; .* ./ .^ work element by element.",
+     "Most engineering formulas on data columns need the dot."
+    ],
+    "Why does t.^2 work on a time vector but t^2 fails?"
+   ]
+  ],
+  "demo": [
+   "Rebuild the X1 gpm-to-m/s conversion in a script.",
+   "Show the dimension error from * and fix with .*",
+   "Compute RC charging voltage v = V0(1 - e^(-t/RC)) over a time vector."
+  ],
+  "case": {
+   "title": "Excel or MATLAB?",
+   "text": "Three tasks: (a) a one-off budget for a lab purchase; (b) converting 2 million rows of logger data every week; (c) a calculation a manager will open and tweak.",
+   "prompt": "Pick a tool for each and justify it in one sentence.",
+   "debrief": [
+    "(a) Excel: small, visual, one-off",
+    "(b) MATLAB: size, repeatability, automation",
+    "(c) Excel, or MATLAB with a clear interface; audience matters"
+   ]
+  },
+  "snags": [
+   "Using * instead of .*",
+   "Indexing from 0",
+   "Overwriting built-in names (e.g., a variable called sum)"
+  ],
+  "code": "P1",
+  "meeting": 12,
+  "title": "MATLAB fundamentals: scripts, variables and arrays",
+  "branch": "matlab",
+  "module": "P1",
+  "lessons": [
+   "MATLAB environment, scripts and Live Scripts",
+   "Variables, data types and operator precedence",
+   "Creating vectors (colon, linspace, logspace)",
+   "Matrix construction, indexing and reshaping",
+   "Element-wise vs. matrix operations"
+  ],
+  "objectives": [
+   "Write, run and comment scripts and Live Scripts",
+   "Use variables, data types and operator precedence correctly",
+   "Create vectors with colon, linspace and logspace, and index matrices",
+   "Choose .* ./ .^ or matrix operations, and solve Ax = b with A\\b"
+  ],
+  "practice": {
+   "title": "RC circuit charging: vectors and element-wise math",
+   "mins": 45,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "A tenth of a second, 100 hours later",
+  "hook": [
+   "1991: a Patriot missile battery's clock added 0.1 s each tick; 0.1 has no exact binary form.",
+   "After about 100 hours of looping, the error had grown to about 0.34 s, enough to miss an incoming missile.",
+   "Loops repeat small decisions many times, so small errors add up."
+  ],
+  "open_q": "When should a computer repeat something, and how does it know when to stop?",
+  "ideas": [
+   [
+    "if / elseif / else make decisions",
+    [
+     "Relational (<, >=, ==, ~=) and logical (&&, ||, ~) operators.",
+     "Order matters: the first true branch wins."
+    ],
+    "Rewrite the C5 tank controller as if/elseif/else."
+   ],
+   [
+    "for when you know how many; while when you don't",
+    [
+     "for k = 1:n repeats n times; while repeats until a condition fails.",
+     "Every while loop needs something inside it that changes the condition."
+    ],
+    "Bouncing ball: for or while to count bounces until it's below 1 cm?"
+   ],
+   [
+    "Simulation is a loop over time",
+    [
+     "State at step k+1 from state at step k (position, velocity, level).",
+     "Preallocate arrays; store each step to plot later."
+    ],
+    "What's the state of a bouncing ball, and what changes it?"
+   ]
+  ],
+  "demo": [
+   "Translate the C5 flowchart into MATLAB line by line.",
+   "Bouncing-ball loop with a coefficient of restitution; plot height vs. bounce.",
+   "Show an infinite while loop and how to stop it (Ctrl+C), then fix it."
+  ],
+  "case": {
+   "title": "The simulation that never ends",
+   "text": "A student's tank-draining simulation runs forever. The loop is while h ~= 0, with h updated each step by h = h - k*sqrt(h)*dt.",
+   "prompt": "Why doesn't it stop, and what's a safer loop condition?",
+   "debrief": [
+    "Floating point rarely hits exactly 0",
+    "Use while h > tol, plus a maximum step count",
+    "Guard sqrt of negative values at the last step"
+   ]
+  },
+  "snags": [
+   "= vs ==",
+   "Forgetting to update the while-loop variable",
+   "Growing arrays inside loops (slow)"
+  ],
+  "code": "P2",
+  "meeting": 13,
+  "title": "Control flow: conditionals and loops",
+  "branch": "matlab",
+  "module": "P2",
+  "lessons": [
+   "Conditionals (if / elseif / else)",
+   "Loops (for, while, break, continue)"
+  ],
+  "objectives": [
+   "Write if/elseif/else and switch blocks with correct conditions",
+   "Use logical operators (&&, ||, ~) and test boundary values",
+   "Write for and while loops, with preallocation and a stopping rule",
+   "Choose between a loop and vectorized code"
+  ],
+  "practice": {
+   "title": "Bouncing ball: loops and conditions",
+   "mins": 50,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "Fix it once, fixed everywhere",
+  "hook": [
+   "A beam-deflection formula is pasted into ten scripts; one copy has a typo in the moment of inertia.",
+   "Which analyses are wrong? Nobody knows without reading all ten.",
+   "A function written once and tested once removes the question."
+  ],
+  "open_q": "What makes a piece of code worth turning into a function?",
+  "ideas": [
+   [
+    "Inputs in, outputs out",
+    [
+     "function [out1, out2] = name(in1, in2) in its own file named name.m.",
+     "Variables inside a function are private; no hidden dependence on the workspace."
+    ],
+    "What inputs and outputs would a Reynolds-number function need?"
+   ],
+   [
+    "Test a function like a part",
+    [
+     "Check known cases (textbook values), units and edge cases.",
+     "Write the test before trusting the function in an analysis."
+    ],
+    "Name one test case for a friction-factor function."
+   ],
+   [
+    "Document for the next user",
+    [
+     "A help comment block: purpose, inputs with units, outputs, example.",
+     "Validate inputs (negative diameter? zero viscosity?) and give clear errors."
+    ],
+    "What should happen if someone passes a diameter in mm instead of m?"
+   ]
+  ],
+  "demo": [
+   "Turn the Reynolds-number lines into a function with a help block.",
+   "Call it from a script on a vector of flows.",
+   "Write three quick tests, including a laminar/turbulent boundary case."
+  ],
+  "case": {
+   "title": "Function or copy-paste?",
+   "text": "Your team has a 400-line script that computes pipe pressure drop in 6 places, each slightly different.",
+   "prompt": "How would you refactor it, and how would you prove the refactored version gives the same answers?",
+   "debrief": [
+    "One function, called 6 times; differences become inputs",
+    "Run old and new on the same inputs and compare outputs",
+    "Keep the tests for future changes"
+   ]
+  },
+  "snags": [
+   "File name not matching function name",
+   "Expecting a function to see workspace variables",
+   "Not returning an output (forgetting to assign it)"
+  ],
+  "code": "P3",
+  "meeting": 14,
+  "title": "User-defined functions",
+  "branch": "matlab",
+  "module": "P3",
+  "lessons": [
+   "User-defined functions"
+  ],
+  "objectives": [
+   "Write function files with one or more inputs and outputs",
+   "Create anonymous functions with @",
+   "Explain local scope (what the caller can and can't see)",
+   "Document units in help text and test with known answers"
+  ],
+  "practice": {
+   "title": "Pipe flow functions: Reynolds number and friction factor",
+   "mins": 55,
+   "ai": "Limited AI use, with disclosure (see the practice page)"
+  }
+ },
+ {
+  "hook_title": "One problem, two tools",
+  "hook": [
+   "A cylindrical tank drains through a hole at the bottom: the level falls fast, then slowly (Torricelli).",
+   "We'll solve the same draining problem in Excel and in MATLAB, side by side.",
+   "The question is not which tool is better, but which tool fits the job."
+  ],
+  "open_q": "Looking back at the first half: which skill do you trust yourself on, and which one not yet?",
+  "ideas": [
+   [
+    "Same logic, different containers",
+    [
+     "Excel: one row per time step, absolute refs to constants, a scatter plot.",
+     "MATLAB: a loop or vector, a function for the outflow, a plot."
+    ],
+    "Where does each tool make errors easy to see? Easy to hide?"
+   ],
+   [
+    "Check results three ways",
+    [
+     "Hand estimate, a second method, and a units/physics sanity check.",
+     "The tank can't drain faster than free fall; the level can't go negative."
+    ],
+    "What's a quick hand estimate for the drain time?"
+   ],
+   [
+    "Midterm format",
+    [
+     "Covers X1-X6, C1-C5, P1-P3; same objectives as the mastery tests.",
+     "Expect judgment questions: which chart, which reference, which loop."
+    ],
+    "Which mastery test do you still need to pass?"
+   ]
+  ],
+  "demo": [
+   "Build the draining-tank model in Excel (Euler steps) and in MATLAB.",
+   "Overlay both on one plot; compare to the analytic drain time.",
+   "Open Q&A from the Skill Tree: students vote on topics to revisit."
+  ],
+  "case": {
+   "title": "Tool choice under pressure",
+   "text": "You have 30 minutes to give a manager a drain-time estimate for 5 tank sizes, and next month the same request will come for 500 sizes.",
+   "prompt": "What do you build today, and what do you build for next month?",
+   "debrief": [
+    "Today: Excel table, fast and visible",
+    "Next month: a MATLAB function looped over sizes",
+    "Same verified model logic in both"
+   ]
+  },
+  "snags": [
+   "Mixing units of area (cm2 vs m2)",
+   "Time step too large (level goes negative)",
+   "Forgetting the square root in Torricelli's law"
+  ],
+  "code": "REV",
+  "meeting": 15,
+  "title": "Midterm integration: one problem, two tools",
+  "branch": "ds",
+  "module": null
+ },
+ {
+  "hook_title": "When the rainbow lies",
+  "hook": [
+   "For years MATLAB's default color map was 'jet', a rainbow.",
+   "Rainbow maps create bright bands where the data has no edges and hide real gradients; in R2014b MATLAB switched the default to parula.",
+   "Figures carry results to people who never see your code. They have to be right at a glance."
+  ],
+  "open_q": "What do you check before a figure goes into a report?",
+  "ideas": [
+   [
+    "plot, then make it readable",
+    [
+     "plot(x, y), hold on, xlabel/ylabel with units, title, legend only when needed.",
+     "subplot or tiledlayout to compare related views."
+    ],
+    "What's the minimum a figure needs to stand on its own?"
+   ],
+   [
+    "Data and model together",
+    [
+     "Markers for measured data, a line for the model.",
+     "Show what the reader should compare on the same axes."
+    ],
+    "Why markers for data but lines for a model?"
+   ],
+   [
+    "Surfaces and color maps",
+    [
+     "meshgrid + surf/contour for fields like plate temperature.",
+     "Use perceptually uniform maps (parula, viridis); add a labeled colorbar."
+    ],
+    "When is a contour plot better than a 3-D surface?"
+   ]
+  ],
+  "demo": [
+   "Plot a damped vibration test: measured points plus the model envelope.",
+   "Plate temperature field: surf vs. contourf, jet vs. parula.",
+   "Export at report resolution with exportgraphics."
+  ],
+  "case": {
+   "title": "Figure triage",
+   "text": "You're shown three figures from a lab report: a 3-D pie chart of failure modes, a surf plot with 'jet' and no colorbar, and a plot of two signals with different units on one axis.",
+   "prompt": "For each, name the single change that most improves it.",
+   "debrief": [
+    "Pie: horizontal bar chart sorted by count",
+    "Surf: contour with parula and a labeled colorbar",
+    "Two signals: two stacked axes (subplot) with units"
+   ]
+  },
+  "snags": [
+   "Forgetting hold on (plot overwritten)",
+   "Axis labels without units",
+   "Saving screenshots instead of exporting"
+  ],
+  "code": "P4",
+  "meeting": 16,
+  "title": "Plotting and figures",
+  "branch": "matlab",
+  "module": "P4",
+  "lessons": [
+   "2D plotting and formatting",
+   "Subplots, 3D plots, meshgrid, exporting figures"
+  ],
+  "objectives": [
+   "Plot several series with markers, line styles, labels, units and legends",
+   "Use log axes, error bars and two y-axes when needed",
+   "Build subplots or tiled layouts, and surfaces and contours with meshgrid",
+   "Export figures at report quality"
+  ],
+  "practice": {
+   "title": "Vibration test: plot a damped response",
+   "mins": 50,
+   "ai": "Limited AI use, with disclosure (see the practice page)"
+  }
+ },
+ {
+  "hook_title": "The file Excel can't open",
+  "hook": [
+   "Excel stops at 1,048,576 rows. A wind-turbine logger at 1 Hz fills that in about 12 days.",
+   "A year of data is 31 million rows per channel.",
+   "readtable and a few table operations turn hours of copying into a rerunnable script."
+  ],
+  "open_q": "What could go wrong when you load someone else's data file?",
+  "ideas": [
+   [
+    "Tables hold mixed data with names",
+    [
+     "readtable reads CSV/XLSX into named columns: T.Power, T.WindSpeed.",
+     "Check import: types, units, missing values (summary(T), head(T))."
+    ],
+    "How would you confirm the timestamps imported as datetimes, not text?"
+   ],
+   [
+    "Filter, compute, group",
+    [
+     "Logical indexing: T(T.WindSpeed > 3, :).",
+     "New columns from old; groupsummary for per-day or per-unit stats."
+    ],
+    "Write the condition for 'daylight hours with no clouds'."
+   ],
+   [
+    "Write results, not screenshots",
+    [
+     "writetable to CSV/XLSX for the next person; keep raw files untouched.",
+     "A script that goes raw file to summary file in one run is reproducible."
+    ],
+    "What file would you hand to a manager: the raw log or a summary?"
+   ]
+  ],
+  "demo": [
+   "readtable a rooftop solar log; fix a text timestamp column.",
+   "Filter daylight rows, compute energy per day with groupsummary.",
+   "writetable the daily summary and open it in Excel."
+  ],
+  "case": {
+   "title": "Two loggers, one site",
+   "text": "Two loggers on the same turbine report power in kW and W, sample at 1 s and 10 s, and one uses local time while the other uses UTC.",
+   "prompt": "List the steps to combine them into one clean table, in order.",
+   "debrief": [
+    "Convert units to a common unit",
+    "Convert time zones to one standard (UTC)",
+    "Resample or aggregate to a common interval, then join on time"
+   ]
+  },
+  "snags": [
+   "Text where numbers should be after import",
+   "Indexing tables with () vs {} vs .",
+   "Time zones and daylight saving"
+  ],
+  "code": "P5",
+  "meeting": 17,
+  "title": "Data files and tables",
+  "branch": "matlab",
+  "module": "P5",
+  "lessons": [
+   "File I/O (readmatrix, readtable, writetable)",
+   "Tables and structured data"
+  ],
+  "objectives": [
+   "Read files with readtable and readmatrix, with the right import options",
+   "Write results with writetable, writematrix and fprintf",
+   "Select, filter, sort and add table columns",
+   "Handle missing values and summarize groups with groupsummary"
+  ],
+  "practice": {
+   "title": "Rooftop solar log: read, compute, filter, write",
+   "mins": 55,
+   "ai": "AI allowed, with disclosure (model, prompt, how you verified)"
+  }
+ },
+ {
+  "hook_title": "An equation you can't solve for f",
+  "hook": [
+   "The Colebrook equation for pipe friction has f on both sides, inside a log and a square root.",
+   "No algebra isolates f. Every pump in every building was still sized with it.",
+   "Engineers solve it numerically, and check the answer two ways."
+  ],
+  "open_q": "How would you find where a curve crosses zero if you could only evaluate it?",
+  "ideas": [
+   [
+    "Root finding: where f(x) = 0",
+    [
+     "Rewrite the equation as g(x) = 0; plot it first to see roughly where roots are.",
+     "Bisection is slow and safe; Newton-type methods are fast but need a good start."
+    ],
+    "Why plot g(x) before calling a solver?"
+   ],
+   [
+    "Optimization: where the slope is zero",
+    [
+     "Minimize cost, weight or energy: the same idea as root finding on the derivative.",
+     "Constraints turn a math answer into a buildable one."
+    ],
+    "Cheapest closed tank for a fixed volume: what's being minimized?"
+   ],
+   [
+    "Two tools, one answer",
+    [
+     "Goal Seek/Solver in Excel and fzero/fminsearch in MATLAB should agree.",
+     "Tolerances and starting guesses explain small differences."
+    ],
+    "If Excel and MATLAB disagree in the 3rd digit, what do you check?"
+   ]
+  ],
+  "demo": [
+   "Plot the Colebrook residual vs. f; find the root with Goal Seek.",
+   "Same root with fzero; compare to the Haaland explicit approximation.",
+   "Minimum surface area for a fixed-volume cylinder with Solver and fminsearch."
+  ],
+  "case": {
+   "title": "The pump order",
+   "text": "Your friction factor came out as 0.8 for a smooth pipe at Re = 100,000. The pump is ordered tomorrow.",
+   "prompt": "Is 0.8 plausible? How would you check before the order goes in?",
+   "debrief": [
+    "Moody chart: smooth turbulent f is about 0.018 at that Re",
+    "Likely a wrong root, a bad starting guess or a units error in Re",
+    "Check with an explicit approximation (Haaland/Swamee-Jain)"
+   ]
+  },
+  "snags": [
+   "Starting guess outside the valid range",
+   "Solving the wrong form (sign or log base)",
+   "Trusting the first number a solver returns"
+  ],
+  "code": "C6",
+  "meeting": 18,
+  "title": "Root finding and optimization",
+  "branch": "ds",
+  "module": "C6",
+  "lessons": [
+   "Root finding and optimization"
+  ],
+  "objectives": [
+   "Rewrite a target problem as a root-finding problem",
+   "Explain bisection and Newton's method and when each can fail",
+   "Identify the objective, decision variables and constraints of an optimization",
+   "Choose Goal Seek, Solver, fzero or fmincon for a problem"
+  ],
+  "practice": {
+   "title": "Pipe friction factor and the cheapest tank",
+   "mins": 55,
+   "ai": "Limited AI use, with disclosure (see the practice page)"
+  }
+ },
+ {
+  "hook_title": "Falling with air",
+  "hook": [
+   "Without drag, a skydiver's speed after 60 s would be about 590 m/s.",
+   "With drag it levels off near 55 m/s: terminal velocity. The equation has no simple closed form once you add real details.",
+   "Numerical methods solve the problems textbooks skip."
+  ],
+  "open_q": "Which engineering problems have you met that had 'no nice answer'?",
+  "ideas": [
+   [
+    "ODEs: rates of change give the future",
+    [
+     "dv/dt = g - (c/m) v^2: write it as a function, give it to ode45.",
+     "Euler's method is the idea; ode45 does it carefully with error control."
+    ],
+    "What happens to Euler's method if the time step is too big?"
+   ],
+   [
+    "Integration from data",
+    [
+     "trapz(t, v) turns velocity samples into distance; cumtrapz gives it over time.",
+     "Accuracy depends on sample spacing."
+    ],
+    "How far did the skydiver fall in the first 20 s?"
+   ],
+   [
+    "Combine methods",
+    [
+     "fzero on an ODE result: when does the tank reach 10% full?",
+     "Always plot the solution and check physical limits."
+    ],
+    "How would you find the time to reach 95% of terminal velocity?"
+   ]
+  ],
+  "demo": [
+   "Skydiver with drag: Euler with two step sizes vs. ode45.",
+   "trapz for distance fallen; compare to the no-drag formula.",
+   "fzero for the time to 95% of terminal velocity."
+  ],
+  "case": {
+   "title": "The tank that refills itself",
+   "text": "A student's ode45 tank-drain model shows the level dropping, then rising again with no inflow.",
+   "prompt": "Name two likely causes and how you'd find which it is.",
+   "debrief": [
+    "sqrt of a negative level gives complex values; sign error in the rate",
+    "Check the ODE function at a few levels by hand",
+    "Add an event or max(h, 0) guard, plot dh/dt"
+   ]
+  },
+  "snags": [
+   "Function handle syntax for ode45",
+   "Units in drag coefficient",
+   "Using trapz with x and y swapped"
+  ],
+  "code": "P6",
+  "meeting": 19,
+  "title": "Numerical methods: roots, optimization, integration and ODEs",
+  "branch": "matlab",
+  "module": "P6",
+  "lessons": [
+   "Root finding (fzero) and optimization",
+   "Numerical integration and ODEs"
+  ],
+  "objectives": [
+   "Find roots with fzero and minimize with fminbnd, fminsearch and fmincon",
+   "Integrate measured data with trapz and cumtrapz",
+   "Code Euler's method in a loop and see the effect of step size",
+   "Solve an ODE with ode45 and compare it to Euler"
+  ],
+  "practice": {
+   "title": "Skydiver with drag: ode45, trapz and fzero",
+   "mins": 55,
+   "ai": "AI allowed, with disclosure (model, prompt, how you verified)"
+  }
+ },
+ {
+  "hook_title": "Same average, different risk",
+  "hook": [
+   "Two suppliers' steel rods both average 520 MPa tensile strength.",
+   "Supplier A's standard deviation is 8 MPa; supplier B's is 25 MPa.",
+   "If your design needs 480 MPa, one supplier is a much bigger risk. The mean alone hides it."
+  ],
+  "open_q": "If the average is the same, why should an engineer care about anything else?",
+  "ideas": [
+   [
+    "Center and spread",
+    [
+     "Mean vs. median (outliers pull the mean); standard deviation and IQR.",
+     "Report both center and spread, with units."
+    ],
+    "When is the median a better summary than the mean?"
+   ],
+   [
+    "See the distribution",
+    [
+     "Histograms (bin width matters), box plots for comparing groups.",
+     "Shape: symmetric, skewed, bimodal; a bimodal plot often means two processes mixed."
+    ],
+    "What could cause a bimodal histogram of part weights?"
+   ],
+   [
+    "The normal distribution as a model",
+    [
+     "About 68/95/99.7% within 1/2/3 standard deviations, when data are roughly normal.",
+     "z-scores: how unusual is a value? Check normality before relying on it."
+    ],
+    "With mean 520 and SD 25, how unusual is a 470 MPa rod?"
+   ]
+  ],
+  "demo": [
+   "Descriptive stats for two suppliers in Excel (Data Analysis) or MATLAB.",
+   "Side-by-side box plots and histograms with two bin widths.",
+   "Fraction below the 480 MPa limit: count vs. normal model."
+  ],
+  "case": {
+   "title": "Pick a supplier",
+   "text": "Supplier B is 12% cheaper, same mean strength, three times the spread. The rods go into a crane hook.",
+   "prompt": "Which supplier, and what number would you show your manager to justify it?",
+   "debrief": [
+    "Expected fraction below spec for each supplier",
+    "Consequence of failure drives the decision (safety-critical)",
+    "Possible middle path: B with incoming inspection, cost included"
+   ]
+  },
+  "snags": [
+   "STDEV.P vs STDEV.S",
+   "Bins chosen to tell a story",
+   "Assuming normality without looking"
+  ],
+  "code": "C7",
+  "meeting": 20,
+  "title": "Statistics and distributions: describing data",
+  "branch": "ds",
+  "module": "C7",
+  "lessons": [
+   "Descriptive statistics",
+   "Distributions, histograms and box plots"
+  ],
+  "objectives": [
+   "Compute mean, median, standard deviation, variance and IQR",
+   "Pick robust statistics for skewed data",
+   "Read histograms and box plots, and spot skew, bimodality and outliers",
+   "Use the 68-95-99.7 rule and z-scores for roughly normal data"
+  ],
+  "practice": {
+   "title": "Two suppliers of steel rod: compare the strength data",
+   "mins": 50,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "Four datasets, one R squared",
+  "hook": [
+   "Anscombe's quartet: four datasets with nearly identical means, variances, correlation and best-fit line.",
+   "Plotted, one is linear, one curved, one has an outlier, one is a single extreme point.",
+   "A fit is only trustworthy after you look at it and its residuals."
+  ],
+  "open_q": "Your fit has R squared = 0.98. What could still be wrong?",
+  "ideas": [
+   [
+    "Least squares picks the line that minimizes squared residuals",
+    [
+     "Residual = measured minus predicted.",
+     "Linear in the coefficients covers lines, polynomials and many transforms."
+    ],
+    "Why squared residuals instead of plain residuals?"
+   ],
+   [
+    "Residuals tell you if the model is right",
+    [
+     "Random scatter: good. A curve or funnel: the model is missing something.",
+     "R squared measures fit, not correctness or physics."
+    ],
+    "What does a U-shaped residual plot tell you?"
+   ],
+   [
+    "Physics picks the model",
+    [
+     "Drag ~ v^2, a spring is linear through zero, decay is exponential.",
+     "Linearize with logs carefully; don't extrapolate past the data."
+    ],
+    "Drag data fits a cubic with R squared 0.999. Do you use it?"
+   ]
+  ],
+  "demo": [
+   "Plot Anscombe's quartet; same line, four stories.",
+   "Wind-tunnel drag: linear vs. quadratic fit with residual plots.",
+   "Excel LINEST/trendline vs. MATLAB polyfit; compare coefficients."
+  ],
+  "case": {
+   "title": "The calibration curve",
+   "text": "A pressure sensor's calibration data fit a 5th-order polynomial with R squared = 0.9999. The manufacturer says it's linear within 0.1%.",
+   "prompt": "Which calibration would you put in the firmware, and why?",
+   "debrief": [
+    "High-order fit chases noise; check residuals of the linear fit against 0.1%",
+    "Simpler model that meets the spec wins",
+    "Validate on data not used in the fit"
+   ]
+  },
+  "snags": [
+   "Extrapolating a polynomial",
+   "Reporting coefficients with 10 digits",
+   "Fitting y vs x when the physics is x vs y"
+  ],
+  "code": "C8",
+  "meeting": 21,
+  "title": "Regression and curve fitting",
+  "branch": "ds",
+  "module": "C8",
+  "lessons": [
+   "Regression and curve fitting"
+  ],
+  "objectives": [
+   "Fit and interpret a least-squares line (slope, intercept, residuals)",
+   "Choose a model form (linear, exponential, power) from the physics and a plot",
+   "Judge a fit with residual plots, R² and RMSE",
+   "Explain why extrapolation and overfitting are risky"
+  ],
+  "practice": {
+   "title": "Wind tunnel: which model fits the drag data?",
+   "mins": 55,
+   "ai": "AI allowed, with disclosure (model, prompt, how you verified)"
+  }
+ },
+ {
+  "hook_title": "Next month's data, same analysis",
+  "hook": [
+   "In C7 and C8 you compared suppliers and fit a calibration curve by hand.",
+   "Next month new data arrive. And the month after.",
+   "A script does the same analysis in one run, every time, and shows its work."
+  ],
+  "open_q": "What part of your C7/C8 analysis would you most hate to redo by hand?",
+  "ideas": [
+   [
+    "Statistics in a few lines",
+    [
+     "mean, median, std, histogram, boxchart on table columns.",
+     "Group comparisons with groupsummary or logical indexing."
+    ],
+    "How would you compute the standard deviation for each supplier at once?"
+   ],
+   [
+    "Fitting with polyfit and polyval",
+    [
+     "p = polyfit(x, y, n); yfit = polyval(p, x); residuals = y - yfit.",
+     "Higher n always fits better and often predicts worse (wiggles between points)."
+    ],
+    "How would you choose n for a thermistor curve?"
+   ],
+   [
+    "A report-ready pipeline",
+    [
+     "readtable, stats, fit, figure, writetable: one script, top to bottom.",
+     "Rerun on new data with zero edits; that's the test."
+    ],
+    "What would make your script break on next month's file?"
+   ]
+  ],
+  "demo": [
+   "Thermistor calibration: polyfit degrees 1, 2, 3, 6; plot residuals.",
+   "Hold out a few points to compare prediction error.",
+   "Wrap it as a function that takes a file name and returns coefficients and a figure."
+  ],
+  "case": {
+   "title": "The overfit thermistor",
+   "text": "A 6th-degree polynomial fits 8 calibration points exactly. Between two points it predicts the room is 140 C.",
+   "prompt": "What went wrong, and what would you report instead?",
+   "debrief": [
+    "Too many parameters for the data: overfitting",
+    "Use a physics model (Steinhart-Hart) or a low-degree fit",
+    "Validate with held-out points"
+   ]
+  },
+  "snags": [
+   "polyfit coefficients in descending order",
+   "Forgetting to center/scale x for high degree",
+   "Plotting the fit only at data points (hides wiggles)"
+  ],
+  "code": "P7",
+  "meeting": 22,
+  "title": "Statistics and fitting in MATLAB",
+  "branch": "matlab",
+  "module": "P7",
+  "lessons": [
+   "Statistics Toolbox",
+   "polyfit and polyval"
+  ],
+  "objectives": [
+   "Compute statistics and draw box plots by group",
+   "Run ttest, ttest2 and chi2gof and read the output",
+   "Fit polynomials with polyfit, evaluate with polyval and compute residuals and R²",
+   "Linearize exponential and power models, and avoid overfitting"
+  ],
+  "practice": {
+   "title": "Thermistor calibration with polyfit",
+   "mins": 50,
+   "ai": "AI allowed, with disclosure (model, prompt, how you verified)"
+  }
+ },
+ {
+  "hook_title": "The 99% detector that's usually wrong",
+  "hook": [
+   "A crack detector catches 99% of real cracks and false-alarms on 1% of good parts.",
+   "If 1 part in 1,000 has a crack, about 10 of every 11 alarms are false.",
+   "Probability explains it, and tells you what to do about it."
+  ],
+  "open_q": "If the alarm goes off, what's the chance there's really a crack?",
+  "ideas": [
+   [
+    "Probability rules",
+    [
+     "Complement, and (independent: multiply), or (add, minus the overlap).",
+     "Reliability: series systems fail if any part fails; parallel survive if any part works."
+    ],
+    "Three 0.99-reliable parts in series: what's the system reliability?"
+   ],
+   [
+    "Conditional probability and base rates",
+    [
+     "P(crack | alarm) depends on how rare cracks are.",
+     "A frequency table of 100,000 parts makes Bayes' rule obvious."
+    ],
+    "Fill the 2x2 table for 100,000 parts."
+   ],
+   [
+    "Common distributions",
+    [
+     "Binomial: number of defects in n parts. Poisson: rare events per time.",
+     "Use them to set sampling plans and spare-part stocks."
+    ],
+    "How many defective parts in a batch of 50 if 2% are defective?"
+   ]
+  ],
+  "demo": [
+   "Build the 2x2 table for the crack detector in Excel.",
+   "Change the base rate and the false-alarm rate; watch P(crack | alarm).",
+   "Binomial probabilities for a sampling inspection plan."
+  ],
+  "case": {
+   "title": "Two-stage inspection",
+   "text": "Management wants to scrap every part the detector flags. A second, slower test is 99.9% specific.",
+   "prompt": "Design an inspection policy and estimate how many good parts you'd scrap per 100,000.",
+   "debrief": [
+    "Second test on flagged parts only",
+    "Scrapped good parts drop from about 1,000 to about 1",
+    "Cost of slower test vs. cost of scrap and of missed cracks"
+   ]
+  },
+  "snags": [
+   "Confusing P(A|B) with P(B|A)",
+   "Adding probabilities of overlapping events",
+   "Assuming independence without reason"
+  ],
+  "code": "C9",
+  "meeting": 23,
+  "title": "Probability for engineers",
+  "branch": "ds",
+  "module": "C9",
+  "lessons": [
+   "Probability rules and conditional probability",
+   "Bernoulli and binomial distributions",
+   "Sensitivity, specificity, PPV and NPV"
+  ],
+  "objectives": [
+   "Apply addition, multiplication and conditional probability rules",
+   "Compute series and parallel system reliability",
+   "Use the binomial distribution for defect counts",
+   "Compute sensitivity, specificity, PPV and NPV and explain the role of prevalence"
+  ],
+  "practice": {
+   "title": "Vision inspection: how good is the defect detector?",
+   "mins": 50,
+   "ai": "Please don't use AI on this practice"
+  }
+ },
+ {
+  "hook_title": "Brewing the t-test",
+  "hook": [
+   "Around 1908, William Gosset, a chemist at the Guinness brewery, had small samples of barley and needed to know which differences were real.",
+   "He published the t-test as 'Student', since Guinness didn't let staff publish under their names.",
+   "Engineers face the same question with every new alloy, mix or process."
+  ],
+  "open_q": "The new concrete mix averaged 3% stronger in 6 tests. Is it actually stronger?",
+  "ideas": [
+   [
+    "Confidence intervals",
+    [
+     "Estimate plus/minus margin: mean +/- t * s/sqrt(n).",
+     "Wider with more spread, narrower with more samples."
+    ],
+    "How many cylinders would halve the width of the interval?"
+   ],
+   [
+    "Hypothesis tests",
+    [
+     "Null: no difference. The p-value: how surprising the data are if the null is true.",
+     "p < 0.05 is a convention, not a law of nature."
+    ],
+    "What does p = 0.20 tell you, and what doesn't it tell you?"
+   ],
+   [
+    "Significant is not the same as important",
+    [
+     "Effect size: how big is the difference, in engineering units?",
+     "A tiny, significant difference may not change any design decision."
+    ],
+    "A 0.5% stronger alloy, p = 0.001. Do you switch suppliers?"
+   ]
+  ],
+  "demo": [
+   "Concrete cylinder strengths: 95% CI for each mix in Excel.",
+   "Two-sample t-test with T.TEST and ttest2 in MATLAB.",
+   "Change n and the spread; watch the interval and p-value move."
+  ],
+  "case": {
+   "title": "Switch the mix?",
+   "text": "New mix: mean 34.1 MPa (n = 8, s = 2.0). Old mix: 32.9 MPa (n = 8, s = 2.2). The new mix costs 4% more. Spec is 30 MPa.",
+   "prompt": "Do you switch? Support your answer with one interval, one test and one engineering argument.",
+   "debrief": [
+    "Difference CI includes zero (p around 0.27): not convincing yet",
+    "Both mixes meet spec on average; check the fraction below 30 MPa",
+    "Decision depends on cost and on whether more tests are cheap"
+   ]
+  },
+  "snags": [
+   "Reading p as the probability the null is true",
+   "Paired vs. unpaired tests",
+   "Ignoring the effect size"
+  ],
+  "code": "C10",
+  "meeting": 24,
+  "title": "Inference: confidence intervals and hypothesis tests",
+  "branch": "ds",
+  "module": "C10",
+  "lessons": [
+   "Central Limit Theorem and confidence intervals",
+   "Hypothesis testing (t-test, chi-square)"
+  ],
+  "objectives": [
+   "Explain the sampling distribution of the mean and the standard error",
+   "Build and interpret a confidence interval for a mean",
+   "Choose and run a t-test (one-sample, two-sample, paired) or a chi-square test",
+   "Interpret p-values correctly and report effect sizes"
+  ],
+  "practice": {
+   "title": "Concrete cylinders: is the new mix stronger?",
+   "mins": 55,
+   "ai": "AI allowed, with disclosure (model, prompt, how you verified)"
+  }
+ },
+ {
+  "hook_title": "Analysis only matters when someone acts on it",
+  "hook": [
+   "Your team is the analysis group; the 'client' has one question and a real public dataset.",
+   "In two weeks you hand them a one-page recommendation and a 4-minute talk.",
+   "Today: turn the question into a plan, and put your first figure through review."
+  ],
+  "open_q": "What's the difference between a question you can answer with data and one you can't?",
+  "ideas": [
+   [
+    "From question to analysis plan",
+    [
+     "Question, data, method, figure, decision: write one line for each.",
+     "Name the tools from the tree you'll use (lookup? regression? t-test?)."
+    ],
+    "What's a question about your dataset that a manager would actually ask?"
+   ],
+   [
+    "One figure that carries the result",
+    [
+     "Draft the key figure first; everything else supports it.",
+     "Peer review with the C3 checklist: chart type, labels, takeaway."
+    ],
+    "Can a stranger state your finding from the figure alone?"
+   ],
+   [
+    "Recommendation with honest limits",
+    [
+     "Lead with the answer; give numbers with units and uncertainty.",
+     "State limitations and what data would change your mind."
+    ],
+    "What's the main limitation of your dataset?"
+   ]
+  ],
+  "demo": [
+   "Walk through one example plan on a public dataset (e.g., USGS streamflow or NOAA climate).",
+   "Teams swap draft figures; reviewers mark chart type, labels and takeaway.",
+   "Instructors and TA rotate to each team."
+  ],
+  "case": {
+   "title": "Your team's plan",
+   "text": "Each team writes its five-line plan (question, data, method, figure, decision) and one draft figure.",
+   "prompt": "Swap with a neighbor team: what is one thing that would make their figure clearer, and one risk in their plan?",
+   "debrief": [
+    "Narrow questions beat broad ones",
+    "Check the data actually contains what the question needs",
+    "Plan a second method to confirm the main result"
+   ]
+  },
+  "snags": [
+   "Questions too broad to answer in two weeks",
+   "Starting analysis before checking data quality",
+   "Saving the conclusion for the last slide"
+  ],
+  "code": "CAP",
+  "meeting": 25,
+  "title": "Capstone: analyze and communicate a real dataset",
+  "branch": "ds",
+  "module": "CAP",
+  "lessons": [
+   "Communicating data in engineering reports"
+  ],
+  "objectives": [
+   "Plan and carry out an analysis from raw data to recommendation",
+   "Use tools from both the Excel and MATLAB branches",
+   "Write captions, tables and results with units and uncertainty",
+   "State limitations honestly and present findings in a short talk"
+  ],
+  "practice": {
+   "title": "Capstone proposal: one question, one dataset, one figure",
+   "mins": 50,
+   "ai": "AI allowed, with disclosure (model, prompt, how you verified)"
+  }
+ },
+ {
+  "hook_title": "Confident and wrong",
+  "hook": [
+   "Ask an AI model for a MATLAB function and you'll usually get clean, commented code in seconds.",
+   "Sometimes it calls a function that doesn't exist, mixes units, or solves a slightly different problem.",
+   "AI is a fast junior colleague: useful, and you are responsible for checking its work."
+  ],
+  "open_q": "Where in this course did AI help you, and where did it get in the way of learning?",
+  "ideas": [
+   [
+    "Use AI where you can verify",
+    [
+     "Good: drafting code, explaining errors, suggesting chart types, outlining reports.",
+     "Risky: numbers you can't check, citations, anything you can't yet do yourself."
+    ],
+    "Why does the course ask you not to use AI on some practices?"
+   ],
+   [
+    "Verify like an engineer",
+    [
+     "Test cases with known answers, units checks, a second method, plots.",
+     "Read the code line by line; ask the model to explain, then check the explanation."
+    ],
+    "What three tests would you run on AI-written friction-factor code?"
+   ],
+   [
+    "Disclose and own it",
+    [
+     "Name the model, the prompt and how you verified the result.",
+     "Professional codes put responsibility on the engineer, not the tool."
+    ],
+    "What should a disclosure in a design report include?"
+   ]
+  ],
+  "demo": [
+   "Live: ask an AI model for a Colebrook friction-factor function.",
+   "Students propose test cases; run them and find what breaks.",
+   "Write the disclosure statement for what we just did."
+  ],
+  "case": {
+   "title": "The AI-written report section",
+   "text": "A teammate pastes an AI-written analysis into your capstone report. The numbers look right, the citations are to papers you can't find.",
+   "prompt": "What do you do before the report goes out, and how do you disclose AI use?",
+   "debrief": [
+    "Verify every number from your own analysis; remove unverifiable citations",
+    "Rewrite in your own words where it states conclusions",
+    "Disclose model, use and verification; the team owns the content"
+   ]
+  },
+  "snags": [
+   "Accepting code that runs as code that's right",
+   "Pasting confidential data into public tools",
+   "No record of prompts for disclosure"
+  ],
+  "code": "AI",
+  "meeting": 26,
+  "title": "AI and LLMs as engineering tools",
+  "branch": "ds",
+  "module": null
+ },
+ {
+  "hook_title": "Four minutes, one recommendation",
+  "hook": [
+   "Each team gives a 4-minute talk to a manager audience: the question, the answer, the evidence, the limits.",
+   "One question from the audience per team.",
+   "Then: what worked in this course, and what should change for next year."
+  ],
+  "open_q": "What would you tell a student starting this course next semester?",
+  "ideas": [
+   [
+    "Talk structure",
+    [
+     "Answer first, then the one figure that proves it, then limits and next steps.",
+     "Numbers with units; no slide is a wall of text."
+    ],
+    "Can your recommendation fit on one line?"
+   ],
+   [
+    "Audience questions",
+    [
+     "Every team prepares one question for another team.",
+     "Good questions probe data quality, method choice or limits."
+    ],
+    "What's one question you'd ask any data analysis?"
+   ],
+   [
+    "Course feedback",
+    [
+     "Per-module feedback in the Skill Tree: what helped, what didn't, time spent.",
+     "Your feedback changes next semester's modules."
+    ],
+    "Which module should change most for next year?"
+   ]
+  ],
+  "demo": [
+   "Timer on screen; teams present in a set order.",
+   "Peer feedback form: clarity of recommendation, figure quality, honesty about limits.",
+   "Ten-minute course retrospective at the end."
+  ],
+  "case": {
+   "title": "Course retrospective",
+   "text": "Small groups list one thing to keep, one to change and one to add in the course.",
+   "prompt": "Agree on your group's top item in each column and report out.",
+   "debrief": [
+    "Collected for the instructors",
+    "Compared with per-module Skill Tree feedback",
+    "Shared back with next semester's class"
+   ]
+  },
+  "snags": [
+   "Running over time",
+   "Reading slides aloud",
+   "Leaving the answer to the end"
+  ],
+  "code": "TALKS",
+  "meeting": 27,
+  "title": "Capstone lightning talks and course feedback",
+  "branch": "ds",
+  "module": null
+ }
+]
